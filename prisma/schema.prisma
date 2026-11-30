@@ -102,8 +102,8 @@ model User {
 
   // Two-factor authentication (TOTP). totpSecret is AES-256-GCM encrypted
   // at rest using TOTP_ENCRYPTION_KEY; never stored in plaintext.
-  totpSecret    String?
-  totpEnabled   Boolean   @default(false)
+  totpSecret     String?
+  totpEnabled    Boolean   @default(false)
   totpVerifiedAt DateTime?
 
   memberships              Membership[]
@@ -248,23 +248,23 @@ model Brand {
   giveawayEntries       GiveawayEntry[]
   bookings              Booking[]
   zooProtocolCases      ZooProtocolCase[]
-  affiliateApplications Affiliate[]        @relation("AffiliateSourceBrand")
+  affiliateApplications Affiliate[]             @relation("AffiliateSourceBrand")
   wholesaleInquiries    WholesaleInquiry[]
   membershipAccess      MembershipBrandAccess[]
   expenses              Expense[]
 
   // Campaign promotion toggles — set from the Promotions page.
   // Active flag is the gate; startsAt/endsAt are optional guards.
-  researchSetActive   Boolean   @default(false)
-  researchSetStartsAt DateTime?
-  researchSetEndsAt   DateTime?
+  researchSetActive          Boolean   @default(false)
+  researchSetStartsAt        DateTime?
+  researchSetEndsAt          DateTime?
   // Force-disable the GLP pair event (overrides the hardcoded date window).
-  glpPairActive       Boolean   @default(true)
-  halloweenBogoActive Boolean   @default(false)
-  halloweenThemeActive Boolean  @default(false)
-  halloweenStartsAt   DateTime?
-  halloweenEndsAt     DateTime?
-  halloweenFreeShippingCents Int @default(30000)
+  glpPairActive              Boolean   @default(true)
+  halloweenBogoActive        Boolean   @default(false)
+  halloweenThemeActive       Boolean   @default(false)
+  halloweenStartsAt          DateTime?
+  halloweenEndsAt            DateTime?
+  halloweenFreeShippingCents Int       @default(30000)
 
   @@unique([organizationId, slug])
 }
@@ -506,11 +506,11 @@ model Contact {
   // Storefront account profile fields captured during researcher registration.
   // They are intentionally separate from checkout data: a customer may have
   // several shipping addresses, but only one account profile per Contact.
-  dateOfBirth     DateTime?
-  company          String?
-  businessType     String?
-  phone            String?
-  ruoAttestedAt    DateTime?
+  dateOfBirth   DateTime?
+  company       String?
+  businessType  String?
+  phone         String?
+  ruoAttestedAt DateTime?
 
   // Set from the register form's marketingOptIn checkbox (see
   // /api/store/auth/register). Newsletter sends only ever go to contacts
@@ -661,8 +661,10 @@ model Order {
   // new gateway on the storefront side never needs a CRM migration.
   paymentMethod String?
 
-  items       OrderItem[]
-  attribution AffiliateOrderAttribution?
+  items            OrderItem[]
+  attribution      AffiliateOrderAttribution?
+  // First/last-touch traffic source (Analytics), see src/lib/analytics.
+  touchAttribution OrderTouchAttribution?
 
   // ShipStation fulfillment — populated once the order's been pushed and
   // (later) marked shipped, either by our own push or a shipped webhook
@@ -1234,13 +1236,13 @@ model WebhookEvent {
   brand          Brand?       @relation(fields: [brandId], references: [id], onDelete: SetNull)
   brandId        String?
 
-  topic          String
-  providerEventId String?      @unique
-  payload        Json
-  signatureValid Boolean
-  processedAt    DateTime?
-  error          String?
-  createdAt      DateTime  @default(now())
+  topic           String
+  providerEventId String?   @unique
+  payload         Json
+  signatureValid  Boolean
+  processedAt     DateTime?
+  error           String?
+  createdAt       DateTime  @default(now())
 }
 
 // ---------------------------------------------------------------------------
@@ -1906,4 +1908,108 @@ model Expense {
 
   @@index([organizationId, incurredOn])
   @@index([brandId, incurredOn])
+}
+
+// ---------------------------------------------------------------------------
+// Analytics (built-in web analytics + revenue attribution, /analytics).
+//
+// Raw hits still land in TrackingEvent (the browse/cart abandonment flows
+// read it). These tables are the cheap, pre-shaped layer the Analytics pages
+// read: one row per visit, one per visitor, one per attributed order. Plain
+// brandId/organizationId strings (no relations) keep Brand/Organization
+// untouched; every query is scoped by them.
+// ---------------------------------------------------------------------------
+
+model AnalyticsVisitor {
+  id             String   @id @default(cuid())
+  organizationId String
+  brandId        String
+  visitorId      String // the _cc_vid first-party cookie
+  firstSeenAt    DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+
+  // First touch: written once, never overwritten.
+  firstChannel     String
+  firstSource      String
+  firstMedium      String?
+  firstCampaign    String?
+  firstReferrer    String?
+  firstLandingPath String
+
+  country  String?
+  device   String?
+  sessions Int     @default(0)
+  // Own/staff traffic (?cc_ignore=1, identify with a CRM user email, or an
+  // excluded IP). Excluded rows stay so the exclusion sticks.
+  excluded Boolean @default(false)
+
+  @@unique([brandId, visitorId])
+  @@index([organizationId, firstSeenAt])
+}
+
+model AnalyticsSession {
+  id             String   @id @default(cuid())
+  organizationId String
+  brandId        String
+  sessionKey     String   @unique // the _cc_sid cookie (30 min sliding)
+  visitorId      String
+  startedAt      DateTime @default(now())
+  lastSeenAt     DateTime @default(now())
+
+  channel     String // Direct | Organic Search | Paid Search | Social | Paid Social | Email | Affiliate | Referral
+  source      String // utm_source, else referrer host, else "direct"
+  medium      String?
+  campaign    String?
+  term        String?
+  content     String?
+  referrer    String? // referrer host
+  landingPath String
+  lastPath    String?
+
+  country String?
+  device  String? // desktop | mobile | tablet
+  browser String?
+  os      String?
+
+  pageviews  Int      @default(0)
+  // Distinct event names seen in this visit (page_view, view_content,
+  // add_to_cart, begin_checkout, order_created, research_gate_view, ...).
+  // Powers the funnel and custom goals without scanning raw events.
+  eventNames String[] @default([])
+  excluded   Boolean  @default(false)
+
+  @@index([brandId, startedAt])
+  @@index([organizationId, startedAt])
+  @@index([brandId, lastSeenAt])
+  @@index([brandId, visitorId])
+}
+
+model OrderTouchAttribution {
+  id             String @id @default(cuid())
+  order          Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId        String @unique
+  organizationId String
+  brandId        String
+  visitorId      String
+  linkedVia      String // checkout (server cookie) | event (browser order_created) | email (contact.lastVisitorId)
+
+  firstChannel     String
+  firstSource      String
+  firstMedium      String?
+  firstCampaign    String?
+  firstLandingPath String
+  firstSeenAt      DateTime
+
+  lastChannel     String
+  lastSource      String
+  lastMedium      String?
+  lastCampaign    String?
+  lastLandingPath String
+  lastSessionKey  String?
+
+  sessionsToConvert Int      @default(1)
+  createdAt         DateTime @default(now())
+
+  @@index([brandId, createdAt])
+  @@index([organizationId, createdAt])
 }

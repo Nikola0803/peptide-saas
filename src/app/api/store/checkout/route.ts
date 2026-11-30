@@ -3,6 +3,7 @@ import { z } from "zod";
 import { resolveHeaderOverride } from "@/lib/store-context";
 import { bearerToken, verifyCustomerToken } from "@/lib/customer-auth";
 import { runCheckout, CheckoutError } from "@/lib/order-engine";
+import { attributeOrder } from "@/lib/analytics/attribution";
 
 const bodySchema = z.object({
   items: z.array(z.object({ slug: z.string().min(1), quantity: z.number().int().positive() })).min(1),
@@ -35,6 +36,9 @@ const bodySchema = z.object({
   // proxying storefront).
   ipAddress: z.string().optional(),
   userAgent: z.string().optional(),
+  // The shopper's _cc_vid pixel cookie, forwarded by the storefront's
+  // server so Analytics can credit this order to its traffic source.
+  visitorId: z.string().max(64).optional(),
   // evlv-site's real checkout payload shape — see CheckoutBillingInput.
   billing: z
     .object({
@@ -104,6 +108,12 @@ export async function POST(req: NextRequest) {
       ipAddress: parsed.data.ipAddress || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,
       userAgent: parsed.data.userAgent || req.headers.get("user-agent") || undefined,
     });
+    const orderId = (result as { orderId?: string; id?: string }).orderId ?? (result as { id?: string }).id;
+    if (parsed.data.visitorId && orderId) {
+      await attributeOrder(orderId, parsed.data.visitorId, "checkout").catch((err) =>
+        console.error("[analytics] checkout attribution failed", err)
+      );
+    }
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     if (err instanceof CheckoutError) {
