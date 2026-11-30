@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { classifyTouch, parseUserAgent, pathOf } from "@/lib/analytics/classify";
+import { classifyTouch, hostnameOf, parseUserAgent, pathMatches, pathOf } from "@/lib/analytics/classify";
 import { attributeOrderByNumber } from "@/lib/analytics/attribution";
 
 // Collector side of Analytics: turns one /api/t hit into the visitor and
@@ -19,14 +19,54 @@ export type AnalyticsHit = {
   ip: string | null;
   userAgent: string | null;
   country: string | null;
+  region: string | null;
+  city: string | null;
+  hash: boolean;
   orderNumber: string | null;
 };
 
-// Comma-separated IPs (or prefixes ending in ".") whose hits never count.
-function ipExcluded(ip: string | null): boolean {
+// Per-store exclusion rules (Analytics → Settings), cached for a minute.
+type Exclusions = { paths: string[]; ips: string[]; countries: string[]; hosts: string[] };
+const exclusionCache = new Map<string, { at: number; value: Exclusions }>();
+export function clearExclusionCache(brandId: string) {
+  exclusionCache.delete(brandId);
+}
+async function exclusionsFor(brandId: string): Promise<Exclusions> {
+  const hit = exclusionCache.get(brandId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.value;
+  const row = await prisma.analyticsSettings.findUnique({ where: { brandId } }).catch(() => null);
+  const value = {
+    paths: row?.excludedPaths ?? [],
+    ips: row?.excludedIps ?? [],
+    countries: (row?.excludedCountries ?? []).map((c) => c.toUpperCase()),
+    hosts: (row?.excludedHosts ?? []).map((h) => h.toLowerCase()),
+  };
+  exclusionCache.set(brandId, { at: Date.now(), value });
+  return value;
+}
+
+function ipMatches(list: string[], ip: string | null): boolean {
   if (!ip) return false;
-  const list = (process.env.ANALYTICS_EXCLUDE_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   return list.some((entry) => (entry.endsWith(".") || entry.endsWith(":") ? ip.startsWith(entry) : ip === entry));
+}
+
+/**
+ * True when this hit must not count at all (store exclusion rules or the
+ * ANALYTICS_EXCLUDE_IPS env): no session, no visitor, not in any report.
+ */
+export async function isExcludedHit(
+  brandId: string,
+  hit: { pageUrl: string | null; ip: string | null; country: string | null; hash: boolean }
+): Promise<boolean> {
+  const envIps = (process.env.ANALYTICS_EXCLUDE_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (ipMatches(envIps, hit.ip)) return true;
+  const ex = await exclusionsFor(brandId);
+  if (ipMatches(ex.ips, hit.ip)) return true;
+  if (hit.country && ex.countries.includes(hit.country.toUpperCase())) return true;
+  const host = hostnameOf(hit.pageUrl);
+  if (host && ex.hosts.includes(host)) return true;
+  const path = pathOf(hit.pageUrl, hit.hash);
+  return ex.paths.some((p) => pathMatches(p, path));
 }
 
 const ORDER_EVENTS = new Set(["order_created", "order_submitted"]);
@@ -37,9 +77,9 @@ function isUniqueViolation(err: unknown): boolean {
 
 export async function ingestAnalyticsHit(hit: AnalyticsHit): Promise<void> {
   const now = new Date();
-  const excludedNow = hit.ignore || ipExcluded(hit.ip);
+  const excludedNow = hit.ignore;
   const isPageView = hit.event === "page_view";
-  const path = pathOf(hit.pageUrl);
+  const path = pathOf(hit.pageUrl, hit.hash);
 
   // Heartbeat: only keeps "live" accurate, never creates rows.
   if (hit.event === "ping") {
@@ -102,7 +142,11 @@ export async function ingestAnalyticsHit(hit: AnalyticsHit): Promise<void> {
           referrer: touch.referrer,
           landingPath: path,
           lastPath: path,
+          hostname: hostnameOf(hit.pageUrl),
+          visitNumber: visitor.sessions + 1,
           country: hit.country,
+          region: hit.region,
+          city: hit.city,
           device: ua.device,
           browser: ua.browser,
           os: ua.os,

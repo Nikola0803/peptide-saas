@@ -125,11 +125,13 @@ export function classifyTouch(pageUrl: string | null | undefined, referrerUrl: s
 }
 
 /** Path only, no query string (keeps tables groupable and drops PII in params). */
-export function pathOf(url: string | null | undefined): string {
+export function pathOf(url: string | null | undefined, withHash = false): string {
   if (!url) return "/";
   try {
-    const p = new URL(url).pathname || "/";
-    return (p.length > 1 ? p.replace(/\/+$/, "") : p).slice(0, 300);
+    const u = new URL(url);
+    const p = u.pathname || "/";
+    const base = p.length > 1 ? p.replace(/\/+$/, "") : p;
+    return (withHash && u.hash.length > 1 ? base + u.hash : base).slice(0, 300);
   } catch {
     return "/";
   }
@@ -181,4 +183,21 @@ export function parseUserAgent(ua: string | null | undefined): { device: string;
               ? "Linux"
               : "Other";
   return { device, browser, os };
+}
+
+export function hostnameOf(url: string | null | undefined): string | null {
+  try {
+    return url ? new URL(url).hostname.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Wildcard path match: "/admin/*" matches /admin and anything below; "*" anywhere is a wildcard. */
+export function pathMatches(pattern: string, path: string): boolean {
+  const p = pattern.trim();
+  if (!p) return false;
+  if (!p.includes("*")) return p.replace(/\/+$/, "") === path.replace(/\/+$/, "") || (p === "/" && path === "/");
+  const re = new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
+  return re.test(path) || (p.endsWith("/*") && path === p.slice(0, -2));
 }

@@ -2,45 +2,32 @@ import Link from "next/link";
 import clsx from "clsx";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { CHANNELS } from "@/lib/analytics/classify";
-import { exitPagesBeforeCart, funnel, goals, revenueSummary } from "@/lib/analytics/reports";
-import { loadAnalyticsScope } from "../scope";
-import { AnalyticsTabs, pct } from "../tabs";
+import { prisma } from "@/lib/prisma";
+import { money } from "@/lib/format";
+import { customFunnel, exitPagesBeforeCart, funnel, revenueSummary, type FunnelStep } from "@/lib/analytics/reports";
+import { loadAnalyticsScope, type SP } from "../scope";
+import { AnalyticsTabs, FilterLink, pct } from "../tabs";
+import { EVENT_LABELS } from "../labels";
+import { createFunnel, deleteFunnel } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-// Friendly names for the events the EVLV site already sends; anything else
-// (custom goals) is shown by its raw name.
-const EVENT_LABELS: Record<string, string> = {
-  view_content: "Viewed a product",
-  add_to_cart: "Added to cart",
-  remove_from_cart: "Removed from cart",
-  view_cart: "Opened cart",
-  cart_checkout_click: "Clicked checkout in cart",
-  begin_checkout: "Started checkout",
-  identify: "Entered email",
-  order_submit_attempt: "Pressed place order",
-  order_submit_error: "Order error",
-  order_created: "Placed order",
-  order_submitted: "Saw order confirmation",
-  payment_link_click: "Clicked payment link",
-  research_gate_view: "Saw sign-in wall",
-  research_gate_accept: "Passed sign-in wall",
-  evlv_lead: "Lead (affiliate / wholesale)",
-  evlv_purchase: "Purchase pixel",
-  lead: "Lead",
-  purchase: "Purchase",
-};
-
-export default async function AnalyticsFunnelPage({ searchParams }: { searchParams: { range?: string; channel?: string } }) {
-  const { scope, range, storeLabel } = await loadAnalyticsScope(searchParams.range);
+export default async function AnalyticsFunnelPage({ searchParams }: { searchParams: SP & { channel?: string; funnel?: string; error?: string } }) {
+  const { scope, range, filters, storeLabel, q, organization, scopedBrand } = await loadAnalyticsScope(searchParams);
   const channel = CHANNELS.find((c) => c === searchParams.channel) ?? null;
 
-  const [f, perChannel, exits, events, rev] = await Promise.all([
+  const saved = await prisma.analyticsFunnel.findMany({
+    where: { organizationId: organization.id, OR: [{ brandId: null }, ...(scopedBrand ? [{ brandId: scopedBrand.id }] : [])] },
+    orderBy: { createdAt: "asc" },
+  });
+  const selected = saved.find((x) => x.id === searchParams.funnel) ?? null;
+
+  const [f, perChannel, exits, rev, custom] = await Promise.all([
     funnel(scope, channel),
     Promise.all(CHANNELS.map(async (c) => ({ channel: c, f: await funnel(scope, c) }))),
     exitPagesBeforeCart(scope),
-    goals(scope),
     revenueSummary(scope, null, "last"),
+    selected ? customFunnel(scope, selected.steps as unknown as FunnelStep[]) : Promise.resolve(null),
   ]);
 
   const steps = [
@@ -56,13 +43,37 @@ export default async function AnalyticsFunnelPage({ searchParams }: { searchPara
   return (
     <div>
       <PageHeader title="Analytics" subtitle={`${storeLabel} · where visitors drop off, counted once per visitor`} />
-      <AnalyticsTabs current="/analytics/funnel" range={range.value} extra={{ channel: channel ?? undefined }} />
+      <AnalyticsTabs current="/analytics/funnel" q={q} range={range} filters={filters} />
+
+      <div className="flex flex-wrap items-center gap-1 mb-4">
+        <span className="text-xs text-foreground-500 mr-1">Funnel:</span>
+        <Link
+          href={q.href("/analytics/funnel")}
+          className={clsx("rounded-md border px-2.5 py-1 text-xs", !selected ? "border-primary-500 bg-primary-50 text-primary-700 font-medium" : "border-background-200 text-foreground-600 hover:bg-background-100")}
+        >
+          Store funnel
+        </Link>
+        {saved.map((x) => (
+          <Link
+            key={x.id}
+            href={q.href("/analytics/funnel", { funnel: x.id })}
+            className={clsx("rounded-md border px-2.5 py-1 text-xs", selected?.id === x.id ? "border-primary-500 bg-primary-50 text-primary-700 font-medium" : "border-background-200 text-foreground-600 hover:bg-background-100")}
+          >
+            {x.name}
+          </Link>
+        ))}
+        <a href="#new-funnel" className="rounded-md border border-dashed border-background-300 px-2.5 py-1 text-xs text-foreground-600 hover:bg-background-100">
+          + Funnel
+        </a>
+      </div>
+
+      {selected && custom && <CustomFunnelCard name={selected.name} id={selected.id} steps={custom} currency={scope.display} />}
 
       <div className="flex flex-wrap gap-1 mb-4">
         {[null, ...CHANNELS].map((c) => (
           <Link
             key={c ?? "all"}
-            href={`/analytics/funnel?range=${range.value}${c ? `&channel=${encodeURIComponent(c)}` : ""}`}
+            href={q.href("/analytics/funnel", { channel: c ?? undefined, funnel: selected?.id })}
             className={clsx(
               "rounded-md border px-2.5 py-1 text-xs",
               c === channel ? "border-primary-500 bg-primary-50 text-primary-700 font-medium" : "border-background-200 text-foreground-600 hover:bg-background-100"
@@ -165,7 +176,7 @@ export default async function AnalyticsFunnelPage({ searchParams }: { searchPara
                 <tbody>
                   {exits.map((e) => (
                     <tr key={e.path} className="border-t border-background-200">
-                      <td className="px-4 py-1.5 truncate max-w-[320px]" title={e.path}>{e.path}</td>
+                      <td className="px-4 py-1.5"><FilterLink href={q.withFilter("/analytics", "exit", e.path)} label={e.path} /></td>
                       <td className="text-right tabular-nums px-4">{e.sessions.toLocaleString()} visits</td>
                     </tr>
                   ))}
@@ -174,37 +185,79 @@ export default async function AnalyticsFunnelPage({ searchParams }: { searchPara
             </Card>
           </div>
 
-          <Card className="overflow-x-auto">
-            <div className="px-4 pt-4 pb-1 text-sm font-semibold text-foreground-950">Goals and events</div>
-            <p className="px-4 pb-2 text-xs text-foreground-500">
-              Every event the site sends counts as a goal. Add one from the storefront with{" "}
-              <code className="text-[11px]">window.cc(&quot;track&quot;, &quot;signup&quot;)</code>.
-            </p>
-            <table className="w-full text-xs">
-              <thead className="text-foreground-500">
-                <tr>
-                  <th className="text-left font-normal px-4 py-1.5">Goal</th>
-                  <th className="text-left font-normal px-2">Event</th>
-                  <th className="text-right font-normal px-2">Visitors</th>
-                  <th className="text-right font-normal px-2">Visits</th>
-                  <th className="text-right font-normal px-4">Of all visitors</th>
-                </tr>
-              </thead>
-              <tbody>
-                {events.map((e) => (
-                  <tr key={e.name} className="border-t border-background-200">
-                    <td className="px-4 py-1.5 font-medium text-foreground-800">{EVENT_LABELS[e.name] ?? e.name}</td>
-                    <td className="px-2 text-foreground-500 font-mono text-[11px]">{e.name}</td>
-                    <td className="text-right tabular-nums px-2">{e.visitors.toLocaleString()}</td>
-                    <td className="text-right tabular-nums px-2">{e.sessions.toLocaleString()}</td>
-                    <td className="text-right tabular-nums px-4 text-foreground-500">{pct(e.visitors, f.visit)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
         </>
       )}
+
+      <Card className="p-4 mt-6" >
+        <div id="new-funnel" className="text-sm font-semibold text-foreground-950 mb-1">New funnel</div>
+        <p className="text-xs text-foreground-500 mb-3">
+          One step per line, in order. <code className="text-[11px]">page:/shop/*</code> means a visit to that page (* is a wildcard),{" "}
+          <code className="text-[11px]">goal:add_to_cart</code> means that goal was completed. A visitor counts at a step only after doing the steps before it.
+          {searchParams.error === "steps" && <span className="text-accent-700 font-medium"> A funnel needs at least two steps.</span>}
+        </p>
+        <form action={createFunnel} className="grid md:grid-cols-[1fr_2fr_auto] gap-3 items-start">
+          <input name="name" placeholder="Name, e.g. Kits page to order" className="rounded-md border border-background-200 bg-background-50 px-3 py-2 text-sm" />
+          <textarea
+            name="steps"
+            rows={4}
+            defaultValue={"page:/kits\npage:/shop/*\ngoal:add_to_cart\ngoal:order_created"}
+            className="rounded-md border border-background-200 bg-background-50 px-3 py-2 text-xs font-mono"
+          />
+          <button type="submit" className="rounded-md bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600">
+            Save funnel
+          </button>
+        </form>
+        <p className="text-xs text-foreground-500 mt-2">
+          Goals you can use: {["view_content", "add_to_cart", "begin_checkout", "order_created", "research_gate_accept", "outbound_click"].join(", ")}, or any custom goal.
+        </p>
+      </Card>
     </div>
+  );
+}
+
+function CustomFunnelCard({
+  name,
+  id,
+  steps,
+  currency,
+}: {
+  name: string;
+  id: string;
+  steps: Awaited<ReturnType<typeof customFunnel>>;
+  currency: "USD" | "AUD";
+}) {
+  const top = Math.max(1, steps[0]?.visitors ?? 0);
+  return (
+    <Card className="p-4 mb-6">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-semibold text-foreground-950">{name}</h2>
+        <form action={deleteFunnel}>
+          <input type="hidden" name="id" value={id} />
+          <button type="submit" className="text-xs text-foreground-500 hover:text-accent-700">Delete funnel</button>
+        </form>
+      </div>
+      <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s, i) => {
+          const prev = i === 0 ? s.visitors : steps[i - 1].visitors;
+          return (
+            <div key={i} className="min-w-0">
+              <div className="h-32 flex items-end rounded bg-background-100 overflow-hidden">
+                <div className="w-full bg-primary-500 rounded-t" style={{ height: `${Math.max(2, (s.visitors / top) * 100)}%` }} />
+              </div>
+              <div className="mt-2 text-xs font-medium text-foreground-800 truncate" title={s.step.value}>
+                {i + 1}. {s.step.type === "goal" ? (EVENT_LABELS[s.step.value] ?? s.step.value) : s.step.value}
+              </div>
+              <div className="text-xs text-foreground-500">{s.step.type === "goal" ? "goal" : "page"}</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums">{s.visitors.toLocaleString()}</div>
+              <div className="text-xs text-foreground-500">
+                {i === 0 ? "visitors" : `${pct(s.visitors, prev)} of previous · ${pct(s.visitors, top)} overall`}
+              </div>
+              <div className="text-xs text-foreground-700 mt-1">{money(s.revenue, currency)} revenue</div>
+              {s.topChannel && <div className="text-xs text-foreground-500">top: {s.topChannel}</div>}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }

@@ -3,15 +3,15 @@ import clsx from "clsx";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { money } from "@/lib/format";
 import { DIMENSIONS, revenueSummary, trafficBy, type Dimension } from "@/lib/analytics/reports";
-import { loadAnalyticsScope } from "../scope";
-import { AnalyticsTabs, BarCell, pct } from "../tabs";
+import { loadAnalyticsScope, type SP as ScopeSP } from "../scope";
+import { AnalyticsTabs, BarCell, FilterLink, flag, pct } from "../tabs";
 
 export const dynamic = "force-dynamic";
 
-type SP = { range?: string; dim?: string; model?: string };
+type SP = ScopeSP & { dim?: string; model?: string };
 
 export default async function AnalyticsSourcesPage({ searchParams }: { searchParams: SP }) {
-  const { scope, range, storeLabel } = await loadAnalyticsScope(searchParams.range);
+  const { scope, range, filters, storeLabel, q } = await loadAnalyticsScope(searchParams);
   const dim: Dimension = (searchParams.dim && searchParams.dim in DIMENSIONS ? searchParams.dim : "channel") as Dimension;
   const model = searchParams.model === "first" ? "first" : "last";
   const hasMoney = DIMENSIONS[dim].first !== null;
@@ -30,16 +30,12 @@ export default async function AnalyticsSourcesPage({ searchParams }: { searchPar
   rows.sort((a, b) => b.money.revenue - a.money.revenue || b.visitors - a.visitors);
   const maxVisitors = Math.max(1, ...rows.map((r) => r.visitors));
 
-  const link = (patch: Partial<SP>) => {
-    const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ range: range.value, dim, model, ...patch })) if (v) p.set(k, v);
-    return `/analytics/sources?${p.toString()}`;
-  };
+  const link = (patch: Partial<SP>) => q.href("/analytics/sources", { dim, model, ...patch });
 
   return (
     <div>
       <PageHeader title="Analytics" subtitle={`${storeLabel} · which traffic brings orders, revenue and profit`} />
-      <AnalyticsTabs current="/analytics/sources" range={range.value} extra={{ dim, model }} />
+      <AnalyticsTabs current="/analytics/sources" q={q} range={range} filters={filters} />
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {(Object.keys(DIMENSIONS) as Dimension[]).map((d) => (
@@ -101,7 +97,7 @@ export default async function AnalyticsSourcesPage({ searchParams }: { searchPar
               {rows.map((r) => (
                 <tr key={r.key} className="border-t border-background-200">
                   <td className="px-3 py-2">
-                    <div className="truncate max-w-[280px] text-foreground-900 font-medium" title={r.key}>{r.key}</div>
+                    <FilterLink href={link({ [`f_${DIMENSIONS[dim].filter}`]: r.key })} label={dim === "country" ? `${flag(r.key)} ${r.key}` : r.key} />
                     <BarCell value={r.visitors} max={maxVisitors} />
                   </td>
                   <td className="text-right tabular-nums px-2">{r.visitors.toLocaleString()}</td>

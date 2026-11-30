@@ -1286,6 +1286,9 @@ model TrackingEvent {
   properties Json?
   clickIds   Json? // fbclid / ttclid / gclid captured from the landing URL
   pageUrl    String?
+  // Analytics: page path (no query) and the visit this hit belongs to.
+  path       String?
+  sessionKey String?
 
   relayedMeta   Boolean @default(false)
   relayedTiktok Boolean @default(false)
@@ -1296,6 +1299,7 @@ model TrackingEvent {
 
   @@index([organizationId, createdAt])
   @@index([brandId, eventName, createdAt])
+  @@index([sessionKey])
 }
 
 // ---------------------------------------------------------------------------
@@ -1965,8 +1969,13 @@ model AnalyticsSession {
   referrer    String? // referrer host
   landingPath String
   lastPath    String?
+  hostname    String?
+  // 1 = first visit of this visitor (new), 2+ = returning.
+  visitNumber Int     @default(1)
 
   country String?
+  region  String?
+  city    String?
   device  String? // desktop | mobile | tablet
   browser String?
   os      String?
@@ -2012,4 +2021,28 @@ model OrderTouchAttribution {
 
   @@index([brandId, createdAt])
   @@index([organizationId, createdAt])
+}
+
+// Per-store Analytics settings: hits matching an exclusion are never counted.
+model AnalyticsSettings {
+  id                String   @id @default(cuid())
+  organizationId    String
+  brandId           String   @unique
+  excludedPaths     String[] @default([]) // exact or wildcard, e.g. /admin/*
+  excludedIps       String[] @default([]) // exact, or a prefix ending in . or :
+  excludedCountries String[] @default([]) // ISO codes, e.g. RS
+  excludedHosts     String[] @default([]) // exact hostnames, e.g. staging.evlvpeptides.com
+  updatedAt         DateTime @updatedAt
+}
+
+// Saved custom funnels (/analytics/funnel). steps: [{ type: "page" | "goal", value: string, label?: string }]
+model AnalyticsFunnel {
+  id             String   @id @default(cuid())
+  organizationId String
+  brandId        String? // null = every store
+  name           String
+  steps          Json
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId])
 }

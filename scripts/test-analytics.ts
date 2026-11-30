@@ -1,7 +1,8 @@
 // npx tsx scripts/test-analytics.ts — checks the Analytics channel rules,
 // bot filter and user-agent parsing (pure functions, no database).
 import assert from "node:assert/strict";
-import { classifyTouch, isBot, parseUserAgent, pathOf } from "../src/lib/analytics/classify";
+import { classifyTouch, isBot, parseUserAgent, pathMatches, pathOf } from "../src/lib/analytics/classify";
+import { parseFunnelSteps } from "../src/lib/analytics/reports";
 
 const site = "https://evlvpeptides.com";
 const cases: [string, string | null, string, string][] = [
@@ -43,5 +44,19 @@ assert.deepEqual(parseUserAgent(iphone), { device: "mobile", browser: "Safari", 
 assert.equal(parseUserAgent(igApp).browser, "In-app (Meta)");
 assert.equal(pathOf(`${site}/shop/bpc-157/?utm_source=x`), "/shop/bpc-157");
 assert.equal(pathOf(`${site}/`), "/");
+
+assert.equal(pathOf(`${site}/#/pricing`, true), "/#/pricing");
+assert.equal(pathMatches("/admin/*", "/admin"), true);
+assert.equal(pathMatches("/admin/*", "/admin/users"), true);
+assert.equal(pathMatches("/admin/*", "/administrator"), false);
+assert.equal(pathMatches("/shop/*", "/shop/bpc-157"), true);
+assert.equal(pathMatches("/kits", "/kits/"), true);
+assert.equal(pathMatches("/kits", "/kits/tier-2"), false);
+assert.deepEqual(parseFunnelSteps("page:/kits\n/shop/*\ngoal:add_to_cart\norder_created"), [
+  { type: "page", value: "/kits" },
+  { type: "page", value: "/shop/*" },
+  { type: "goal", value: "add_to_cart" },
+  { type: "goal", value: "order_created" },
+]);
 
 console.log(`analytics: ${cases.length} channel cases + UA/bot checks passed`);

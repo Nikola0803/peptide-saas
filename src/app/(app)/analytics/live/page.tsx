@@ -1,17 +1,14 @@
 import { PageHeader, Card, EmptyState } from "@/components/ui";
-import { liveSessions } from "@/lib/analytics/reports";
+import Link from "next/link";
+import { liveEvents, liveSessions } from "@/lib/analytics/reports";
 import { loadAnalyticsScope } from "../scope";
-import { AnalyticsTabs, duration } from "../tabs";
+import { AnalyticsTabs, duration, flag } from "../tabs";
+import { EVENT_LABELS } from "../labels";
 import { LiveRefresher } from "./refresher";
 
 export const dynamic = "force-dynamic";
 
 const DEVICE_ICON: Record<string, string> = { mobile: "ri-smartphone-line", tablet: "ri-tablet-line", desktop: "ri-computer-line" };
-
-function flag(country: string | null) {
-  if (!country || country.length !== 2) return "🌐";
-  return String.fromCodePoint(...[...country.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-}
 
 function ago(d: Date) {
   const s = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
@@ -19,8 +16,15 @@ function ago(d: Date) {
 }
 
 export default async function AnalyticsLivePage() {
-  const { scope, storeLabel } = await loadAnalyticsScope("today");
-  const sessions = await liveSessions(scope.organizationId, scope.brandIds);
+  const { scope, storeLabel, q, range } = await loadAnalyticsScope({ range: "today" });
+  const [sessions, events] = await Promise.all([liveSessions(scope.organizationId, scope.brandIds), liveEvents(scope.organizationId, scope.brandIds)]);
+  const byCountry = new Map<string, number>();
+  const bySource = new Map<string, number>();
+  for (const s of sessions) {
+    byCountry.set(s.country ?? "(none)", (byCountry.get(s.country ?? "(none)") ?? 0) + 1);
+    const src = s.channel === "Direct" ? "Direct" : `${s.channel} · ${s.campaign ?? s.source}`;
+    bySource.set(src, (bySource.get(src) ?? 0) + 1);
+  }
   const visitors = new Set(sessions.map((s) => s.visitorId)).size;
   const byPage = new Map<string, number>();
   for (const s of sessions) byPage.set(s.lastPath ?? s.landingPath, (byPage.get(s.lastPath ?? s.landingPath) ?? 0) + 1);
@@ -31,7 +35,7 @@ export default async function AnalyticsLivePage() {
     <div>
       <LiveRefresher seconds={15} />
       <PageHeader title="Analytics" subtitle={`${storeLabel} · active in the last 5 minutes, refreshes every 15s`} />
-      <AnalyticsTabs current="/analytics/live" range="today" hideRange />
+      <AnalyticsTabs current="/analytics/live" q={q} range={range} hideRange />
 
       <div className="grid grid-cols-3 gap-4 mb-6">
         <Card className="p-4">
@@ -73,9 +77,11 @@ export default async function AnalyticsLivePage() {
                 {sessions.map((s) => (
                   <tr key={s.id} className="border-t border-background-200">
                     <td className="px-3 py-2 whitespace-nowrap">
-                      <span className="mr-1.5">{flag(s.country)}</span>
+                      <Link href={`/analytics/visitors/${encodeURIComponent(s.visitorId)}`} className="hover:text-primary-700">
+                      <span className="mr-1.5" title={[s.city, s.region, s.country].filter(Boolean).join(", ")}>{flag(s.country)}</span>
                       <i className={`${DEVICE_ICON[s.device ?? "desktop"] ?? "ri-computer-line"} text-foreground-500 mr-1`} />
                       <span className="text-foreground-500">{s.browser}</span>
+                      </Link>
                     </td>
                     <td className="px-2 py-2 truncate max-w-[220px]" title={s.lastPath ?? ""}>
                       {s.lastPath ?? s.landingPath}
@@ -94,6 +100,33 @@ export default async function AnalyticsLivePage() {
               </tbody>
             </table>
           </Card>
+          <div className="space-y-4">
+          <Card className="p-4">
+            <h2 className="text-sm font-semibold text-foreground-950 mb-2">Countries right now</h2>
+            <table className="w-full text-xs">
+              <tbody>
+                {[...byCountry.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => (
+                  <tr key={c} className="border-t border-background-200">
+                    <td className="py-1.5">{flag(c)} {c}</td>
+                    <td className="py-1.5 text-right tabular-nums">{n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <Card className="p-4">
+            <h2 className="text-sm font-semibold text-foreground-950 mb-2">Sources right now</h2>
+            <table className="w-full text-xs">
+              <tbody>
+                {[...bySource.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => (
+                  <tr key={c} className="border-t border-background-200">
+                    <td className="py-1.5 truncate max-w-[220px]">{c}</td>
+                    <td className="py-1.5 text-right tabular-nums">{n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
           <Card className="p-4">
             <h2 className="text-sm font-semibold text-foreground-950 mb-2">Pages right now</h2>
             <table className="w-full text-xs">
@@ -107,8 +140,32 @@ export default async function AnalyticsLivePage() {
               </tbody>
             </table>
           </Card>
+          </div>
         </div>
       )}
+
+      <Card className="p-4 mt-4">
+        <h2 className="text-sm font-semibold text-foreground-950 mb-2">Event log, last 30 minutes</h2>
+        {events.length === 0 ? (
+          <p className="text-xs text-foreground-500">No events yet.</p>
+        ) : (
+          <table className="w-full text-xs">
+            <tbody>
+              {events.map((e, i) => (
+                <tr key={i} className="border-t border-background-200">
+                  <td className="py-1.5 pr-3 whitespace-nowrap text-foreground-500 tabular-nums">{ago(new Date(e.at))}</td>
+                  <td className="py-1.5 pr-3 whitespace-nowrap">{flag(e.country)}</td>
+                  <td className="py-1.5 pr-3 font-medium text-foreground-800 whitespace-nowrap">{e.name === "page_view" ? "Viewed page" : (EVENT_LABELS[e.name] ?? e.name)}</td>
+                  <td className="py-1.5 pr-3 truncate max-w-[260px]">{e.path}</td>
+                  <td className="py-1.5 text-foreground-500 whitespace-nowrap">
+                    <Link href={`/analytics/visitors/${encodeURIComponent(e.visitorId)}`} className="hover:text-primary-700">{e.channel} · visitor</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
     </div>
   );
 }

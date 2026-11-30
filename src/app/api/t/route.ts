@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { relayToMeta, relayToTiktok, relayToGa4 } from "@/lib/tracking-relay";
-import { isBot } from "@/lib/analytics/classify";
-import { excludeVisitor, ingestAnalyticsHit } from "@/lib/analytics/ingest";
+import { isBot, pathOf } from "@/lib/analytics/classify";
+import { excludeVisitor, ingestAnalyticsHit, isExcludedHit } from "@/lib/analytics/ingest";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-let geoip: null | { lookup: (ip: string) => { country: string } | null } = null;
-try { geoip = require("geoip-lite"); } catch { /* data files absent */ }
+let geoip: null | { lookup: (ip: string) => { country: string; region?: string; city?: string } | null } = null;
+// Loaded with a runtime require so webpack doesn't bundle it (bundled, it
+// can't find its .dat files next to __dirname and every lookup is lost).
+try { geoip = eval("require")("geoip-lite"); } catch { /* data files absent */ }
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://evlvpeptides.com",
@@ -85,10 +87,8 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
-  const country =
-    req.headers.get("cf-ipcountry")?.toUpperCase().slice(0, 2) ||
-    (ip ? geoip?.lookup(ip)?.country : null) ||
-    null;
+  const geo = ip ? geoip?.lookup(ip) ?? null : null;
+  const country = req.headers.get("cf-ipcountry")?.toUpperCase().slice(0, 2) || geo?.country || null;
   const analyticsHit = {
     organizationId: config.brand.organizationId,
     brandId: config.brandId,
@@ -101,8 +101,17 @@ export async function POST(req: NextRequest) {
     ip,
     userAgent,
     country: country && country !== "XX" && country !== "T1" ? country : null,
+    region: geo?.region || null,
+    city: geo?.city || null,
+    hash: body.hash === true,
     orderNumber: body.order_number ?? body.orderNumber ? String(body.order_number ?? body.orderNumber).slice(0, 64) : null,
   };
+
+  // Store exclusion rules (paths, IPs, countries, hosts): the hit still feeds
+  // the pixels and abandonment flows, but never Analytics.
+  if (analyticsHit.sessionId && (await isExcludedHit(config.brandId, analyticsHit).catch(() => false))) {
+    analyticsHit.sessionId = "";
+  }
 
   // Heartbeat from an open tab: only refreshes "live visitors", no event row.
   if (body.event === "ping") {
@@ -121,6 +130,8 @@ export async function POST(req: NextRequest) {
       properties: eventProperties(body),
       clickIds: body.clickIds ?? undefined,
       pageUrl: body.pageUrl ?? null,
+      path: typeof body.pageUrl === "string" ? pathOf(body.pageUrl, body.hash === true) : null,
+      sessionKey: analyticsHit.sessionId || null,
     },
   });
 
@@ -163,7 +174,7 @@ export async function POST(req: NextRequest) {
 // store megabytes per hit.
 const CORE_KEYS = new Set([
   "publicKey", "event", "visitorId", "sessionId", "valueCents", "currency", "pageUrl", "referrer",
-  "clickIds", "email", "properties", "ignore", "spa",
+  "clickIds", "email", "properties", "ignore", "spa", "hash", "goal",
 ]);
 function eventProperties(body: any): any {
   const extra: Record<string, unknown> = {};
