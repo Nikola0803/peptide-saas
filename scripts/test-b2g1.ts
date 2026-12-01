@@ -49,17 +49,20 @@ assert.equal(run({ 9600: 1, 8400: 1, 3000: 1 }, B2G1_FROM.getTime()).discountCen
 assert.equal(run({ 9600: 1, 8400: 1, 3000: 1 }, B2G1_TO.getTime()).discountCents, 0);
 console.log("ok - switch (test window): BOGO before, B2G1 from the switch instant, off at the end");
 
-// Live config: BOGO keeps running through Thu Dec 10 11:59:59 PM PT, never B2G1.
+// Live config: BOGO ended Tue Dec 1, 12:00 PM PT (US normal pricing), never B2G1.
 const runLive = (lines: Record<number, number>, now: number) =>
   evaluateHalloweenBogo(cart(lines), { ...live, isWholesale: false, now });
 assert.equal(EVLV_B2G1_STARTS_AT.getTime(), EVLV_B2G1_ENDS_AT.getTime());
-for (const iso of ["2026-12-01T08:00:00Z", "2026-12-06T12:00:00Z", "2026-12-11T07:59:58Z"]) {
+for (const iso of ["2026-12-01T08:00:00Z", "2026-12-01T19:59:59Z"]) {
   const r = runLive({ 9600: 1, 3000: 1 }, at(iso));
   assert.equal(r.kind, "bogo", iso);
   assert.equal(r.discountCents, 3000, iso);
 }
-assert.equal(runLive({ 9600: 1, 3000: 1 }, at("2026-12-11T07:59:59Z")).discountCents, 0);
-console.log("ok - live: BOGO through Thu Dec 10 11:59:59 PM PT, Buy 2 Get 1 off");
+for (const iso of ["2026-12-01T20:00:00Z", "2026-12-06T12:00:00Z", "2026-12-11T07:59:58Z"]) {
+  assert.equal(runLive({ 9600: 1, 3000: 1 }, at(iso)).discountCents, 0, iso);
+  assert.equal(runLive({ 9600: 1, 8400: 1, 3000: 1 }, at(iso)).discountCents, 0, iso);
+}
+console.log("ok - live: BOGO off from Tue Dec 1 12:00 PM PT (normal pricing), Buy 2 Get 1 off");
 
 // Wholesale never.
 assert.equal(evaluateHalloweenBogo(cart({ 3000: 3 }), { ...evlv, isWholesale: true, now: at("2026-12-02T12:00:00Z") }).discountCents, 0);

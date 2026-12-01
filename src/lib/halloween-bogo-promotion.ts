@@ -4,7 +4,10 @@ export const HALLOWEEN_BOGO_PROMOTION_LABEL = "Black Friday BOGO applied";
 // Black Friday BOGO, then the EVLV rebrand BOGO: Nov 6 through Thu Dec 10,
 // 11:59:59 PM PT (Nikola, Dec 1: keep Buy 1 Get 1 Free, not Buy 2 Get 1).
 export const EVLV_HALLOWEEN_STARTS_AT = new Date("2026-11-06T06:00:00.000Z");
-export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-11T07:59:59.000Z");
+// Dec 1 2026 (Nikola): BOGO removed, US store back to normal pricing.
+// Ended at 12:00 PM PT Dec 1 (was Thu Dec 10). Must match evlv-site
+// src/lib/promo-offer.ts US_NORMAL_PRICING_FROM.
+export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-01T20:00:00.000Z");
 
 // After Cyber Monday the same automatic slot switches by itself to
 // "Buy 2, Get 1 Free": out of N eligible single vials/pens, the floor(N/3)
