@@ -20,8 +20,10 @@ export const KIT_TIER_PROMOTION_ID = "BF_KIT_TIERS_2026";
 export const KIT_TIER_PROMOTION_CODE = "BFKITS";
 export const KIT_TIER_PROMOTION_LABEL = "Black Friday kit pricing";
 export const KIT_TIER_STARTS_AT = new Date("2026-11-25T00:00:00.000Z");
-// Same cutoff as the BOGO event: Mon Nov 30, 11:59:59 PM PT.
-export const KIT_TIER_ENDS_AT = new Date("2026-12-01T07:59:59.000Z");
+// Same cutoff as the BOGO event (halloween-bogo-promotion.ts), extended with it
+// on Dec 1 when the US site went back to its Black Friday setup:
+// Thu Dec 10, 11:59:59 PM PT. Kill switch: KIT_TIERS_DISABLED=1.
+export const KIT_TIER_ENDS_AT = new Date("2026-12-11T07:59:59.000Z");
 export const KIT_SIZE = 10;
 
 export const KIT_TIERS = [
