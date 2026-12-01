@@ -2032,7 +2032,24 @@ model AnalyticsSettings {
   excludedIps       String[] @default([]) // exact, or a prefix ending in . or :
   excludedCountries String[] @default([]) // ISO codes, e.g. RS
   excludedHosts     String[] @default([]) // exact hostnames, e.g. staging.evlvpeptides.com
+  // Weekly email report (Mondays): who gets it, and when it last went out.
+  reportEmails      String[] @default([])
+  lastReportAt      DateTime?
+  // Google Search Console property for this store, e.g. "sc-domain:evlvpeptides.com".
+  gscProperty       String?
   updatedAt         DateTime @updatedAt
+}
+
+// Notes pinned to a day on the Analytics chart ("BF email sent", "price change").
+model AnalyticsNote {
+  id             String   @id @default(cuid())
+  organizationId String
+  brandId        String? // null = every store
+  day            DateTime // UTC midnight
+  text           String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, day])
 }
 
 // Saved custom funnels (/analytics/funnel). steps: [{ type: "page" | "goal", value: string, label?: string }]

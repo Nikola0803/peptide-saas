@@ -38,7 +38,9 @@
   window.__ccPixelLoaded = true;
   if (navigator.webdriver) return; // automated browsers
 
-  var endpoint = script.src.replace(/\/pixel\.js.*$/, "/api/t");
+  // data-api: events go to this URL instead (a first-party proxy on the
+  // shop's own domain, so tracker blockers don't drop them).
+  var endpoint = script.getAttribute("data-api") || script.src.replace(/\/pixel\.js.*$/, "/api/t");
   // data-hash="true": hash-routed sites (#/pricing) count each hash as a page.
   var hashMode = script.getAttribute("data-hash") === "true";
   // Calls made before this script loaded (see the queue stub in the README

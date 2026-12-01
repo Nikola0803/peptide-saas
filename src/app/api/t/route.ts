@@ -86,9 +86,30 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true }, { headers });
   }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || null;
+  // Hits relayed by a store's first-party proxy (/api/s/e on the storefront)
+  // carry the visitor's own IP and the host's geo in x-cc-* headers; direct
+  // hits use the connection's forwarded IP. Either can be spoofed, which only
+  // affects this store's own analytics, same as posting a fake event.
+  const proxied = req.headers.get("x-cc-proxied") === "1";
+  const ip =
+    (proxied ? req.headers.get("x-cc-client-ip")?.trim().slice(0, 64) : null) ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    null;
   const geo = ip ? geoip?.lookup(ip) ?? null : null;
-  const country = req.headers.get("cf-ipcountry")?.toUpperCase().slice(0, 2) || geo?.country || null;
+  const hdrGeo = (name: string) => {
+    const v = proxied ? req.headers.get(name) : null;
+    if (!v) return null;
+    try {
+      return decodeURIComponent(v).slice(0, 80);
+    } catch {
+      return v.slice(0, 80);
+    }
+  };
+  const proxiedCountry = hdrGeo("x-cc-geo-country");
+  const country =
+    proxiedCountry?.toUpperCase().slice(0, 2) || req.headers.get("cf-ipcountry")?.toUpperCase().slice(0, 2) || geo?.country || null;
+  const sameCountry = !proxiedCountry || proxiedCountry.toUpperCase() === geo?.country;
   const analyticsHit = {
     organizationId: config.brand.organizationId,
     brandId: config.brandId,
@@ -101,8 +122,8 @@ export async function POST(req: NextRequest) {
     ip,
     userAgent,
     country: country && country !== "XX" && country !== "T1" ? country : null,
-    region: geo?.region || null,
-    city: geo?.city || null,
+    region: hdrGeo("x-cc-geo-region") || (sameCountry ? geo?.region : null) || null,
+    city: hdrGeo("x-cc-geo-city") || (sameCountry ? geo?.city : null) || null,
     hash: body.hash === true,
     orderNumber: body.order_number ?? body.orderNumber ? String(body.order_number ?? body.orderNumber).slice(0, 64) : null,
   };

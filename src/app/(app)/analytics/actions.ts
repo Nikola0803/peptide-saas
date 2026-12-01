@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getActiveBrand } from "@/lib/active-brand";
 import { parseFunnelSteps } from "@/lib/analytics/reports";
 import { clearExclusionCache } from "@/lib/analytics/ingest";
+import { sendWeeklyReport } from "@/lib/analytics/weekly-report";
 
 const lines = (v: FormDataEntryValue | null, max = 200) =>
   String(v ?? "")
@@ -45,6 +46,10 @@ export async function saveAnalyticsSettings(formData: FormData) {
     excludedIps: lines(formData.get("ips")),
     excludedCountries: lines(formData.get("countries")).map((c) => c.toUpperCase().slice(0, 2)),
     excludedHosts: lines(formData.get("hosts")).map((h) => h.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")),
+    reportEmails: lines(formData.get("reportEmails"), 10)
+      .map((e) => e.toLowerCase())
+      .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)),
+    gscProperty: String(formData.get("gscProperty") ?? "").trim().slice(0, 200) || null,
   };
   await prisma.analyticsSettings.upsert({
     where: { brandId: brand!.id },
@@ -54,4 +59,37 @@ export async function saveAnalyticsSettings(formData: FormData) {
   clearExclusionCache(brand!.id);
   revalidatePath("/analytics/settings");
   redirect("/analytics/settings?saved=1");
+}
+
+export async function addNote(formData: FormData) {
+  const { organization } = await requireAdmin();
+  const brand = await getActiveBrand(organization.id);
+  const dayRaw = String(formData.get("day") ?? "");
+  const text = String(formData.get("text") ?? "").trim().slice(0, 140);
+  const back = String(formData.get("back") ?? "/analytics");
+  const safeBack = back.startsWith("/analytics") ? back : "/analytics";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayRaw) || !text) redirect(safeBack);
+  await prisma.analyticsNote.create({
+    data: { organizationId: organization.id, brandId: brand?.id ?? null, day: new Date(`${dayRaw}T00:00:00Z`), text },
+  });
+  revalidatePath("/analytics");
+  redirect(safeBack);
+}
+
+export async function deleteNote(formData: FormData) {
+  const { organization } = await requireAdmin();
+  const back = String(formData.get("back") ?? "/analytics");
+  await prisma.analyticsNote.deleteMany({ where: { id: String(formData.get("id")), organizationId: organization.id } });
+  revalidatePath("/analytics");
+  redirect(back.startsWith("/analytics") ? back : "/analytics");
+}
+
+export async function sendReportNow(formData: FormData) {
+  const { organization, allowedBrandIds } = await requireAdmin();
+  const brandId = String(formData.get("brandId") ?? "");
+  const brand = await prisma.brand.findFirst({ where: { id: brandId, organizationId: organization.id } });
+  if (!brand || (allowedBrandIds && !allowedBrandIds.includes(brand.id))) redirect("/analytics/settings");
+  const s = await prisma.analyticsSettings.findUnique({ where: { brandId: brand!.id } });
+  const sent = s?.reportEmails.length ? await sendWeeklyReport(brand!.id, s.reportEmails) : 0;
+  redirect(`/analytics/settings?sent=${sent}`);
 }

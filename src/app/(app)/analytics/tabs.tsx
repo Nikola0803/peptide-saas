@@ -7,6 +7,8 @@ const TABS = [
   { href: "/analytics", label: "Overview", icon: "ri-line-chart-line" },
   { href: "/analytics/live", label: "Live", icon: "ri-pulse-line" },
   { href: "/analytics/sources", label: "Sources & revenue", icon: "ri-route-line" },
+  { href: "/analytics/map", label: "Sales map", icon: "ri-map-pin-line" },
+  { href: "/analytics/search", label: "Search", icon: "ri-google-line" },
   { href: "/analytics/funnel", label: "Funnels", icon: "ri-filter-3-line" },
   { href: "/analytics/goals", label: "Goals", icon: "ri-flag-2-line" },
   { href: "/analytics/visitors", label: "Journeys", icon: "ri-user-search-line" },

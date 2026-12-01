@@ -12,10 +12,12 @@ import {
   trafficBy,
   trafficTotals,
   type Dimension,
+  notesInRange,
 } from "@/lib/analytics/reports";
 import { loadAnalyticsScope, type SP } from "./scope";
 import { AnalyticsTabs, Delta, duration, flag, pct } from "./tabs";
 import { MainChart } from "./chart";
+import { addNote, deleteNote } from "./actions";
 import { Panel, type PanelRow } from "./panel";
 import { EVENT_LABELS } from "./labels";
 
@@ -38,7 +40,8 @@ export default async function AnalyticsOverviewPage({ searchParams }: { searchPa
   const pd = pick("pd", PANELS.pd.options);
   const prev = previousScope(scope);
 
-  const [totals, prevTotals, cur, prevSeries, money_, prevMoney, aRows, bRows, cRows, dRows, goalRows, outbound] = await Promise.all([
+  const back = q.href("/analytics", {}, true);
+  const [totals, prevTotals, cur, prevSeries, money_, prevMoney, aRows, bRows, cRows, dRows, goalRows, outbound, notes] = await Promise.all([
     trafficTotals(scope),
     trafficTotals(prev),
     series(scope, range.hourly),
@@ -51,6 +54,7 @@ export default async function AnalyticsOverviewPage({ searchParams }: { searchPa
     trafficBy(scope, pd, 10),
     goals(scope),
     outboundBy(scope, 10),
+    notesInRange(scope),
   ]);
   const cur$ = scope.display;
   const conv = totals.visitors ? totals.convertedVisitors / totals.visitors : 0;
@@ -117,7 +121,38 @@ export default async function AnalyticsOverviewPage({ searchParams }: { searchPa
           </div>
 
           <Card className="p-4 mb-6">
-            <MainChart current={cur} previous={prevSeries} currency={cur$} hourly={range.hourly} />
+            <MainChart
+              current={cur}
+              previous={prevSeries}
+              currency={cur$}
+              hourly={range.hourly}
+              notes={notes.map((n) => ({ day: n.day.toISOString().slice(0, 10), text: n.text }))}
+            />
+            <details className="mt-3 text-xs group" open={notes.length > 0}>
+              <summary className="cursor-pointer text-foreground-500 hover:text-foreground-700 select-none">
+                ✎ Chart notes{notes.length ? ` (${notes.length})` : ""}: mark launches, emails, price changes
+              </summary>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {notes.map((n) => (
+                  <form key={n.id} action={deleteNote} className="flex items-center gap-2">
+                    <input type="hidden" name="id" value={n.id} />
+                    <input type="hidden" name="back" value={back} />
+                    <span className="tabular-nums text-foreground-500 w-20">{n.day.toISOString().slice(0, 10)}</span>
+                    <span className="flex-1">{n.text}</span>
+                    {!n.brandId && <span className="text-[10px] text-foreground-400">all stores</span>}
+                    <button type="submit" className="text-foreground-400 hover:text-red-600" title="Delete note">
+                      <i className="ri-close-line" />
+                    </button>
+                  </form>
+                ))}
+                <form action={addNote} className="flex flex-wrap items-center gap-2 mt-1">
+                  <input type="hidden" name="back" value={back} />
+                  <input type="date" name="day" required defaultValue={new Date().toISOString().slice(0, 10)} className="rounded-md border border-background-200 bg-background-50 px-2 py-1" />
+                  <input type="text" name="text" required maxLength={140} placeholder="e.g. Black Friday email sent" className="flex-1 min-w-[180px] rounded-md border border-background-200 bg-background-50 px-2 py-1" />
+                  <button type="submit" className="rounded-md bg-primary-500 text-white px-3 py-1">Add note</button>
+                </form>
+              </div>
+            </details>
           </Card>
 
           <div className="grid md:grid-cols-2 gap-4">

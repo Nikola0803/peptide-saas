@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import { ComposedChart, Area, Line, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { ComposedChart, Area, Line, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from "recharts";
 
 type Point = { bucket: string; visitors: number; sessions: number; converted: number; bounces: number; seconds: number; revenue: number; profit: number };
 
@@ -44,9 +44,32 @@ function fmt(v: number, m: MetricKey, currency: string) {
   return Math.round(v).toLocaleString();
 }
 
-export function MainChart({ current, previous, currency, hourly }: { current: Point[]; previous: Point[]; currency: string; hourly: boolean }) {
+export type ChartNote = { day: string; text: string };
+
+export function MainChart({
+  current,
+  previous,
+  currency,
+  hourly,
+  notes = [],
+}: {
+  current: Point[];
+  previous: Point[];
+  currency: string;
+  hourly: boolean;
+  notes?: ChartNote[];
+}) {
   const [metric, setMetric] = useState<MetricKey>("visitors");
   const [compare, setCompare] = useState(true);
+  // A note sits on its day (daily chart) or on that day's first hour.
+  const noteBuckets = new Map<string, string[]>();
+  for (const n of notes) {
+    const b = current.find((p) => p.bucket.startsWith(n.day))?.bucket;
+    if (b) noteBuckets.set(b, [...(noteBuckets.get(b) ?? []), n.text]);
+  }
+  function notesFor(bucket: string) {
+    return noteBuckets.get(bucket)?.join(" · ");
+  }
   const data = current.map((p, i) => ({
     bucket: p.bucket,
     value: value(p, metric),
@@ -82,10 +105,25 @@ export function MainChart({ current, previous, currency, hourly }: { current: Po
           <YAxis yAxisId="v" width={56} tickFormatter={(v: number) => fmt(v, metric, currency)} tick={{ fontSize: 11, fill: "oklch(var(--foreground-500))" }} axisLine={false} tickLine={false} />
           {metric === "visitors" && <YAxis yAxisId="r" orientation="right" hide />}
           <Tooltip
-            labelFormatter={label}
+            labelFormatter={(b: string) => {
+              const n = notesFor(b);
+              return n ? `${label(b)} · ✎ ${n}` : label(b);
+            }}
             contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid oklch(var(--background-200))" }}
             formatter={(v: number, name: string) => [name === "Revenue" ? fmt(v, "revenue", currency) : fmt(v, metric, currency), name]}
+            labelStyle={{ fontWeight: 600 }}
           />
+          {[...noteBuckets.keys()].map((b) => (
+            <ReferenceLine
+              key={b}
+              yAxisId="v"
+              x={b}
+              stroke="oklch(0.72 0.15 70)"
+              strokeWidth={1.5}
+              strokeDasharray="2 3"
+              label={{ value: "✎", position: "insideTopRight", fontSize: 14, fill: "oklch(0.62 0.15 70)" }}
+            />
+          ))}
           {metric === "visitors" && <Bar yAxisId="r" dataKey="revenue" name="Revenue" fill="oklch(var(--secondary-300))" radius={[3, 3, 0, 0]} maxBarSize={18} />}
           <Area yAxisId="v" type="monotone" dataKey="value" name={METRICS.find((m) => m.key === metric)!.label} stroke="oklch(var(--primary-500))" fill="oklch(var(--primary-200))" fillOpacity={0.5} strokeWidth={2} />
           {compare && <Line yAxisId="v" type="monotone" dataKey="previous" name="Previous period" stroke="oklch(var(--foreground-400))" strokeDasharray="4 3" dot={false} strokeWidth={1.5} />}

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { normCity, normCountry, normState } from "@/lib/analytics/geo-names";
 import { convertCents } from "@/lib/expenses";
 import type { StoreCurrency } from "@/lib/store-currency";
 import { pathMatches } from "@/lib/analytics/classify";
@@ -285,6 +286,10 @@ type LoadedOrder = {
   profit: number;
   attribution: Record<string, unknown> | null;
   visitorId: string | null;
+  contactId: string | null;
+  shipCountry: string | null;
+  shipState: string | null;
+  shipCity: string | null;
 };
 
 const filtersActive = (f: Filters) => Object.values(f).some(Boolean);
@@ -309,7 +314,10 @@ async function loadOrders(scope: Scope): Promise<{ orders: LoadedOrder[]; filter
       placedAt: { gte: scope.start, lt: scope.end },
       status: { not: "REFUNDED" },
     },
-    select: { id: true, brandId: true, status: true, placedAt: true, grossCents: true, netProfitCents: true, touchAttribution: true },
+    select: {
+      id: true, brandId: true, status: true, placedAt: true, grossCents: true, netProfitCents: true, touchAttribution: true,
+      contactId: true, shipToCountry: true, shipToState: true, shipToCity: true,
+    },
   });
   const allowed = await matchingVisitors(scope);
   const orders: LoadedOrder[] = [];
@@ -326,6 +334,10 @@ async function loadOrders(scope: Scope): Promise<{ orders: LoadedOrder[]; filter
       profit: convertCents(o.netProfitCents ?? 0, from, scope.display),
       attribution: (o.touchAttribution as unknown as Record<string, unknown>) ?? null,
       visitorId: vid,
+      contactId: o.contactId ?? null,
+      shipCountry: o.shipToCountry ?? null,
+      shipState: o.shipToState ?? null,
+      shipCity: o.shipToCity ?? null,
     });
   }
   return { orders, filtered: !!allowed };
@@ -604,4 +616,93 @@ export async function visitorProfile(organizationId: string, brandIds: string[] 
     prisma.contact.findFirst({ where: { organizationId, lastVisitorId: visitorId }, select: { id: true, email: true, name: true } }),
   ]);
   return { visitor: visitors[0], sessions, events, attributions, contact };
+}
+
+// ---------------------------------------------------------------------------
+// Sales map: where paid orders ship to (country → state → city), next to
+// where visitors browse from (IP geo), so conversion per state is visible.
+// ---------------------------------------------------------------------------
+
+export type GeoRow = {
+  key: string;
+  orders: number;
+  paidOrders: number;
+  revenue: number;
+  profit: number;
+  customers: number;
+  visitors: number;
+};
+
+export async function salesGeo(scope: Scope, country: string | null) {
+  const { orders } = await loadOrders(scope);
+  const visits = await prisma.$queryRaw<{ country: string | null; region: string | null; city: string | null; visitors: bigint }[]>`
+    SELECT s."country", s."region", s."city", COUNT(DISTINCT s."visitorId") AS visitors
+    FROM "AnalyticsSession" s WHERE ${where(scope)}
+    GROUP BY 1, 2, 3`;
+
+  type Acc = GeoRow & { contacts: Set<string> };
+  const mk = (key: string): Acc => ({ key, orders: 0, paidOrders: 0, revenue: 0, profit: 0, customers: 0, visitors: 0, contacts: new Set() });
+  const bump = (map: Map<string, Acc>, key: string, o: LoadedOrder) => {
+    const r = map.get(key) ?? mk(key);
+    r.orders += 1;
+    if (o.paid) {
+      r.paidOrders += 1;
+      r.revenue += o.revenue;
+      r.profit += o.profit;
+      r.contacts.add(o.contactId ?? o.id);
+    }
+    map.set(key, r);
+  };
+
+  const countries = new Map<string, Acc>();
+  const states = new Map<string, Acc>();
+  const cities = new Map<string, Acc>();
+  let noAddress = 0;
+  for (const o of orders) {
+    const c = normCountry(o.shipCountry);
+    if (!c) {
+      noAddress += 1;
+      continue;
+    }
+    bump(countries, c, o);
+    if (country && c === country) {
+      bump(states, normState(c, o.shipState) ?? "(unknown)", o);
+      const city = normCity(o.shipCity);
+      const st = normState(c, o.shipState);
+      bump(cities, city ? `${city}|${st ?? ""}` : "(unknown)|", o);
+    }
+  }
+  for (const v of visits) {
+    const c = normCountry(v.country);
+    if (!c) continue;
+    const n = num(v.visitors);
+    (countries.get(c) ?? countries.set(c, mk(c)).get(c)!).visitors += n;
+    if (country && c === country) {
+      const st = normState(c, v.region) ?? "(unknown)";
+      (states.get(st) ?? states.set(st, mk(st)).get(st)!).visitors += n;
+      if (v.city) {
+        const key = `${normCity(v.city)}|${normState(c, v.region) ?? ""}`;
+        (cities.get(key) ?? cities.set(key, mk(key)).get(key)!).visitors += n;
+      }
+    }
+  }
+  const out = (m: Map<string, Acc>): GeoRow[] =>
+    [...m.values()]
+      .map(({ contacts, ...r }) => ({ ...r, customers: contacts.size }))
+      .sort((a, b) => b.revenue - a.revenue || b.paidOrders - a.paidOrders || b.visitors - a.visitors);
+  return { countries: out(countries), states: out(states), cities: out(cities), noAddress, totalOrders: orders.length };
+}
+
+/** Chart notes in range: this store's own plus notes for every store. */
+export async function notesInRange(scope: Scope) {
+  const from = new Date(Date.UTC(scope.start.getUTCFullYear(), scope.start.getUTCMonth(), scope.start.getUTCDate()));
+  return prisma.analyticsNote.findMany({
+    where: {
+      organizationId: scope.organizationId,
+      day: { gte: from, lt: scope.end },
+      ...(scope.brandIds ? { OR: [{ brandId: null }, { brandId: { in: scope.brandIds } }] } : {}),
+    },
+    orderBy: { day: "asc" },
+    select: { id: true, day: true, text: true, brandId: true },
+  });
 }
