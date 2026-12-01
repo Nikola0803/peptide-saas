@@ -16,5 +16,8 @@ export async function register() {
 
     const { startAnalyticsJob } = await import("@/lib/analytics/job");
     startAnalyticsJob();
+
+    const { startInstagramTokenJob } = await import("@/lib/instagram-token-job");
+    startInstagramTokenJob();
   }
 }
