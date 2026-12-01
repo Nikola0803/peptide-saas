@@ -83,6 +83,7 @@ model Organization {
   customerReferrals       CustomerReferral[]
   stockAlertSubscriptions StockAlertSubscription[]
   omnisendEventQueue      OmnisendEventQueue[]
+  instagramAccounts       InstagramAccount[]
 }
 
 enum Plan {
@@ -546,6 +547,12 @@ model Contact {
   verification            CustomerVerification?
   accountDeletionRequest  AccountDeletionRequest?
   zooProtocolDogs         ZooProtocolDog[]
+  instagramEvents         InstagramEvent[]
+
+  // Set when this contact was captured via an Instagram automation trigger.
+  // Unique so we can upsert by IG user ID across automations.
+  instagramUserId   String? @unique
+  instagramUsername String?
   referralsMade           CustomerReferral[]       @relation("ReferralReferrer")
   referralReceived        CustomerReferral?        @relation("ReferralFriend")
   stockAlertSubscriptions StockAlertSubscription[]
@@ -2062,4 +2069,88 @@ model AnalyticsFunnel {
   createdAt      DateTime @default(now())
 
   @@index([organizationId])
+}
+
+// ---------------------------------------------------------------------------
+// Instagram Automation — comment-to-DM and DM keyword triggers across
+// multiple connected Instagram Business accounts.
+// ---------------------------------------------------------------------------
+
+model InstagramAccount {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+
+  igUserId    String  @unique // Instagram Business Account numeric ID
+  username    String
+  name        String?
+  accessToken String  // Long-lived Page Access Token
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  automations InstagramAutomation[]
+  events      InstagramEvent[]
+}
+
+enum InstagramTrigger {
+  COMMENT_KEYWORD // Someone comments a keyword on any post → DM them
+  ANY_COMMENT     // Any comment on any post → DM them
+  DM_KEYWORD      // Someone DMs a keyword → reply with DM
+  FIRST_DM        // Someone messages for the first time → welcome DM (fires once per person)
+  STORY_REACTION  // Someone reacts to or replies to your story → DM them
+}
+
+model InstagramAutomation {
+  id        String           @id @default(cuid())
+  account   InstagramAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String
+
+  name    String
+  trigger InstagramTrigger
+  keyword String? // Required for COMMENT_KEYWORD and DM_KEYWORD
+
+  dmMessage   String  @db.Text
+  publicReply String? // Optional public comment reply (e.g. "Check your DMs! 📥")
+
+  // If set, only fire when the comment is on this specific post (IG media ID)
+  postId  String?
+  postUrl String? // Human-readable URL for display
+
+  // Minimum hours between DMs to the same person from this automation (0 = unlimited)
+  cooldownHours Int @default(24)
+
+  active       Boolean  @default(true)
+  triggerCount Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  events InstagramEvent[]
+}
+
+model InstagramEvent {
+  id           String               @id @default(cuid())
+  account      InstagramAccount     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId    String
+  automation   InstagramAutomation? @relation(fields: [automationId], references: [id])
+  automationId String?
+
+  triggerType  InstagramTrigger
+  fromIgUserId String  // The Instagram user who triggered this
+  igUsername   String?
+  commentId    String?
+  commentText  String?
+  mediaId      String? // Post / Reel the comment was on
+
+  // CRM contact auto-captured when this event fired
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contactId String?
+
+  dmSent  Boolean @default(false)
+  dmError String?
+
+  createdAt DateTime @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([automationId, fromIgUserId, createdAt])
 }
