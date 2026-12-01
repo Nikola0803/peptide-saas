@@ -266,6 +266,9 @@ model Brand {
   halloweenStartsAt          DateTime?
   halloweenEndsAt            DateTime?
   halloweenFreeShippingCents Int       @default(30000)
+  // EVLV US automatic deal switch (Promotions page): "off" | "bogo" | "b2g1".
+  // Drives checkout, the coupon preview and the storefront offer copy.
+  multiBuyMode               String    @default("off")
 
   @@unique([organizationId, slug])
 }

@@ -4,7 +4,10 @@ export const HALLOWEEN_BOGO_PROMOTION_LABEL = "Black Friday BOGO applied";
 // Black Friday BOGO, then the EVLV rebrand BOGO: Nov 6 through Thu Dec 10,
 // 11:59:59 PM PT (Nikola, Dec 1: keep Buy 1 Get 1 Free, not Buy 2 Get 1).
 export const EVLV_HALLOWEEN_STARTS_AT = new Date("2026-11-06T06:00:00.000Z");
-export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-11T07:59:59.000Z");
+// Dec 1 2026 (Nikola): BOGO removed, US store back to normal pricing.
+// Ended at 12:00 PM PT Dec 1 (was Thu Dec 10). Must match evlv-site
+// src/lib/promo-offer.ts US_NORMAL_PRICING_FROM.
+export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-01T20:00:00.000Z");
 
 // After Cyber Monday the same automatic slot switches by itself to
 // "Buy 2, Get 1 Free": out of N eligible single vials/pens, the floor(N/3)
@@ -38,12 +41,38 @@ export function multiBuyFreeUnits(units: number, kind: MultiBuyKind, b3g2 = B3G2
   return Math.max(b2g1, b3g2Free);
 }
 
+export type MultiBuyMode = "off" | MultiBuyKind;
+
+export function parseMultiBuyMode(value: unknown): MultiBuyMode {
+  return value === "bogo" || value === "b2g1" ? value : "off";
+}
+
+export function isEvlvUsDomain(brandDomain?: string | null) {
+  return brandDomain?.toLowerCase().replace(/^www\./, "") === "evlvpeptides.com";
+}
+
 export function evlvHalloweenPromotionOptions(options: {
   active: boolean;
   startsAt?: Date | null;
   endsAt?: Date | null;
   brandDomain?: string | null;
+  /** EVLV US only: the deal picked on the Promotions page (Brand.multiBuyMode). */
+  multiBuyMode?: string | null;
 }) {
+  // Dec 1 2026 (Nikola): the EVLV US deal is a switch in the CRM, not dates in
+  // code. Off = normal prices; BOGO or Buy 2 Get 1 run from the moment it is
+  // saved until it is switched again. EVLV_MULTIBUY_DISABLED=1 forces off.
+  if (isEvlvUsDomain(options.brandDomain)) {
+    const mode = process.env.EVLV_MULTIBUY_DISABLED === "1" ? "off" : parseMultiBuyMode(options.multiBuyMode);
+    return {
+      active: mode !== "off",
+      startsAt: null,
+      endsAt: null,
+      b2g1From: mode === "b2g1" ? new Date(0) : null,
+      forceLiveFromCode: false,
+      mode,
+    };
+  }
   const domain = options.brandDomain?.toLowerCase().replace(/^www\./, "");
   const forceLiveFromCode = domain === "evlvpeptides.com";
   return {
@@ -53,6 +82,7 @@ export function evlvHalloweenPromotionOptions(options: {
     // From this instant the rule is Buy 2, Get 1 Free (EVLV only).
     b2g1From: forceLiveFromCode && !b2g1Disabled() ? EVLV_B2G1_STARTS_AT : null,
     forceLiveFromCode,
+    mode: (options.active ? "bogo" : "off") as MultiBuyMode,
   };
 }
 

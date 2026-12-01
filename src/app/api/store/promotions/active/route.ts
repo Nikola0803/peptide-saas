@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
       halloweenStartsAt: true,
       halloweenEndsAt: true,
       halloweenFreeShippingCents: true,
+      multiBuyMode: true,
       slug: true,
       domain: true,
     },
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
     startsAt: brand.halloweenStartsAt,
     endsAt: brand.halloweenEndsAt,
     brandDomain: brand.domain,
+    multiBuyMode: brand.multiBuyMode,
   });
   const live = halloweenPromotionIsLive(halloween);
   const kind = multiBuyKind(halloween);
@@ -39,6 +41,8 @@ export async function GET(req: NextRequest) {
       freeShippingThresholdCents: brand?.halloweenFreeShippingCents ?? 30000,
       promotionId: "HALLOWEEN_BOGO_2026",
       kind,
+      // "off" | "bogo" | "b2g1": what the storefront should advertise right now.
+      mode: live ? kind : "off",
       b2g1StartsAt: halloween.b2g1From?.toISOString() ?? null,
       headline: kind === "b2g1" ? "Buy 2, get 1 free" : "Buy one, get one free",
       detail: kind === "b2g1"

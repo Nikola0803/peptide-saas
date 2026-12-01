@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOrg } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { utcDateString } from "@/lib/order-engine";
+import { isEvlvUsDomain, parseMultiBuyMode } from "@/lib/halloween-bogo-promotion";
 
 function str(fd: FormData, key: string): string | null {
   const v = fd.get(key);
@@ -107,5 +108,18 @@ export async function saveGiveawayConfig(brandId: string, formData: FormData) {
     create: { brandId, enabled, prizeLabel, minOrderCents, rulesText },
   });
 
+  revalidatePath("/promotions");
+}
+
+// EVLV US automatic deal switch: Off (normal prices), Buy 1 Get 1 Free or
+// Buy 2 Get 1 Free. Checkout and the coupon preview read Brand.multiBuyMode on
+// every request; the storefront picks it up within about a minute.
+export async function setMultiBuyMode(brandId: string, formData: FormData) {
+  const { organization } = await requireOrg();
+  const brand = await prisma.brand.findFirst({ where: { id: brandId, organizationId: organization.id } });
+  if (!brand) throw new Error("Brand not found");
+  if (!isEvlvUsDomain(brand.domain)) throw new Error("The deal switch is only for the EVLV US store");
+  const mode = parseMultiBuyMode(formData.get("multiBuyMode"));
+  await prisma.brand.update({ where: { id: brandId }, data: { multiBuyMode: mode } });
   revalidatePath("/promotions");
 }

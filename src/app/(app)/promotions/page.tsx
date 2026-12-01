@@ -2,7 +2,8 @@ import { requireOrg } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { money } from "@/lib/format";
-import { setDealOfTheDay, clearDealOfTheDay, saveGiveawayConfig, saveCampaignPromotion } from "./actions";
+import { setDealOfTheDay, clearDealOfTheDay, saveGiveawayConfig, saveCampaignPromotion, setMultiBuyMode } from "./actions";
+import { isEvlvUsDomain, parseMultiBuyMode } from "@/lib/halloween-bogo-promotion";
 import { utcDateString } from "@/lib/order-engine";
 
 export default async function PromotionsPage() {
@@ -147,6 +148,31 @@ export default async function PromotionsPage() {
                 </form>
               </Card>
 
+              {isEvlvUsDomain(brand.domain) && (
+                <Card className="p-4 lg:col-span-2">
+                  <h2 className="text-sm font-semibold text-foreground-950 mb-1">Automatic deal on the US site</h2>
+                  <p className="text-xs text-foreground-500 mb-3">
+                    Pick one and save. Checkout charges it right away; the site banner, popup, product cards and product page
+                    switch within about a minute. Kits and wholesale never take these deals, and they do not stack with codes.
+                  </p>
+                  <form action={setMultiBuyMode.bind(null, brand.id)} className="flex flex-col gap-3 md:flex-row md:items-stretch">
+                    {([
+                      ["off", "Off: normal prices", "No automatic deal. The site shows normal prices."],
+                      ["bogo", "Buy 1, Get 1 Free", "The cheapest half of the single vials in the cart is free (2 vials: 1 free)."],
+                      ["b2g1", "Buy 2, Get 1 Free", "The cheapest of every 3 single vials is free (3 vials: 1 free, 6: 2 free)."],
+                    ] as const).map(([value, title, help]) => (
+                      <label key={value} className="flex flex-1 cursor-pointer gap-2 rounded-lg border border-background-300 bg-white px-3 py-2.5 has-[:checked]:border-foreground-900 has-[:checked]:bg-background-50">
+                        <input type="radio" name="multiBuyMode" value={value} defaultChecked={parseMultiBuyMode(brand.multiBuyMode) === value} className="mt-0.5" />
+                        <span>
+                          <span className="block text-xs font-semibold text-foreground-900">{title}</span>
+                          <span className="block text-xs text-foreground-600">{help}</span>
+                        </span>
+                      </label>
+                    ))}
+                    <button type="submit" className="rounded-md bg-foreground-900 px-4 py-2 text-xs font-semibold text-white">Save deal</button>
+                  </form>
+                </Card>
+              )}
               <Card className="p-4 lg:col-span-2">
                 <h2 className="text-sm font-semibold text-foreground-950 mb-1">
                   Campaign Promotions {brands.length > 1 ? `-- ${brand.name}` : ""}

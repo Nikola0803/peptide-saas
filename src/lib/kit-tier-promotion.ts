@@ -23,7 +23,9 @@ export const KIT_TIER_STARTS_AT = new Date("2026-11-25T00:00:00.000Z");
 // Same cutoff as the BOGO event (halloween-bogo-promotion.ts), extended with it
 // on Dec 1 when the US site went back to its Black Friday setup:
 // Thu Dec 10, 11:59:59 PM PT. Kill switch: KIT_TIERS_DISABLED=1.
-export const KIT_TIER_ENDS_AT = new Date("2026-12-11T07:59:59.000Z");
+// Dec 1 2026 (Nikola): US normal pricing, kit tiers end with BOGO
+// (was Thu Dec 10). Must match evlv-site US_NORMAL_PRICING_FROM.
+export const KIT_TIER_ENDS_AT = new Date("2026-12-01T20:00:00.000Z");
 export const KIT_SIZE = 10;
 
 export const KIT_TIERS = [

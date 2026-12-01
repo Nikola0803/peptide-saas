@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     prisma.organization.findUnique({ where: { id: store.organizationId } }),
     prisma.brand.findUnique({
       where: { id: store.brandId },
-      select: { slug: true, domain: true, researchSetActive: true, researchSetStartsAt: true, researchSetEndsAt: true, glpPairActive: true, halloweenBogoActive: true, halloweenStartsAt: true, halloweenEndsAt: true },
+      select: { slug: true, domain: true, researchSetActive: true, researchSetStartsAt: true, researchSetEndsAt: true, glpPairActive: true, halloweenBogoActive: true, halloweenStartsAt: true, halloweenEndsAt: true, multiBuyMode: true },
     }),
     contactId
       ? prisma.wholesalePartner.findUnique({ where: { contactId }, select: { status: true } })
@@ -150,6 +150,7 @@ export async function POST(req: NextRequest) {
       startsAt: brand?.halloweenStartsAt,
       endsAt: brand?.halloweenEndsAt,
       brandDomain: brand?.domain,
+      multiBuyMode: brand?.multiBuyMode,
     }),
     isWholesale,
   });
