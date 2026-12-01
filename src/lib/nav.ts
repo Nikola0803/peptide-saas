@@ -39,6 +39,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Growth",
     items: [
+      { label: "Analytics", href: "/analytics", icon: "ri-line-chart-line" },
       { label: "Social Analytics", href: "/social-analytics", icon: "ri-bar-chart-grouped-line" },
       { label: "AI Blog Tool", href: "/blog-tool", icon: "ri-article-line" },
       { label: "Reddit Marketing", href: "/reddit-marketing", icon: "ri-reddit-line" },

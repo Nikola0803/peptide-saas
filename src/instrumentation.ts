@@ -13,5 +13,8 @@ export async function register() {
 
     const { startOmnisendOrderSyncJob } = await import("@/lib/omnisend-order-sync");
     startOmnisendOrderSyncJob();
+
+    const { startAnalyticsJob } = await import("@/lib/analytics/job");
+    startAnalyticsJob();
   }
 }
