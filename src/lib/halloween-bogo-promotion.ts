@@ -1,9 +1,10 @@
 export const HALLOWEEN_BOGO_PROMOTION_ID = "HALLOWEEN_BOGO_2026";
 export const HALLOWEEN_BOGO_PROMOTION_CODE = "BOGOFRIDAY";
 export const HALLOWEEN_BOGO_PROMOTION_LABEL = "Black Friday BOGO applied";
-// Black Friday / Cyber Monday extension — runs Nov 6 through Nov 30 (Cyber Monday)
+// Black Friday BOGO, then the EVLV rebrand BOGO: Nov 6 through Thu Dec 10,
+// 11:59:59 PM PT (Nikola, Dec 1: keep Buy 1 Get 1 Free, not Buy 2 Get 1).
 export const EVLV_HALLOWEEN_STARTS_AT = new Date("2026-11-06T06:00:00.000Z");
-export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-01T07:59:59.000Z");
+export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-11T07:59:59.000Z");
 
 // After Cyber Monday the same automatic slot switches by itself to
 // "Buy 2, Get 1 Free": out of N eligible single vials/pens, the floor(N/3)
@@ -11,8 +12,10 @@ export const EVLV_HALLOWEEN_ENDS_AT = new Date("2026-12-01T07:59:59.000Z");
 // PT) and runs to Sun Dec 6, 11:59:59 PM PT. Same id, same exclusions
 // (kits, wholesale, AU, no stacking with codes/HEROES/JOIN25/referrals).
 // Must match evlv-site src/lib/promo-offer.ts. Kill switch: EVLV_B2G1_DISABLED=1.
+// Buy 2 Get 1 is OFF: its window is empty (starts and ends when BOGO ends), so
+// the slot never switches. To bring it back, set a later EVLV_B2G1_ENDS_AT.
 export const EVLV_B2G1_STARTS_AT = EVLV_HALLOWEEN_ENDS_AT;
-export const EVLV_B2G1_ENDS_AT = new Date("2026-12-07T07:59:59.000Z");
+export const EVLV_B2G1_ENDS_AT = EVLV_HALLOWEEN_ENDS_AT;
 export const B2G1_PROMOTION_CODE = "B2G1STOCKUP";
 export const B2G1_PROMOTION_LABEL = "Buy 2, Get 1 Free applied";
 // Optional second tier "Buy 3, Get 2 Free" (5 for the price of 3, the 2
