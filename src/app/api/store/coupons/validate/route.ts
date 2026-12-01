@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { utcDateString } from "@/lib/order-engine";
 import { splitFreeBacGift } from "@/lib/free-bac-gift";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
-import { getRetailUnitPriceCents } from "@/lib/quantity-pricing";
+import { getRetailUnitPriceCents, sharesQuantityTier, tierQuantityFor } from "@/lib/quantity-pricing";
 import {
   evaluateGlpPairPromotion,
   GLP_PAIR_PROMOTION_CODE,
@@ -81,6 +81,9 @@ export async function POST(req: NextRequest) {
   const giftBrand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
   const { items: pricedItems } = splitFreeBacGift(parsed.data.items, { brand: giftBrand, isWholesale: parsed.data.wholesaleCheckout === true });
 
+  // Same as runCheckout(): EVLV UK/AU vials share one 3/5/10 pack tier.
+  const tierQuantity = tierQuantityFor(pricedItems, sharesQuantityTier(giftBrand));
+
   for (const item of pricedItems) {
     const quantity = Math.max(1, Math.floor(item.quantity));
     const mapping = await prisma.storeMapping.findFirst({
@@ -93,7 +96,7 @@ export async function POST(req: NextRequest) {
     const retailUnitPriceCents = auSale
       ? auBlackFridayUnitPriceCents(mapping.storePriceCents)
       : dealActive ? (mapping.dealPriceCents as number) : mapping.storePriceCents;
-    const unitPriceCents = getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
+    const unitPriceCents = getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents, tierQuantity(quantity));
 
     subtotalCents += unitPriceCents * quantity;
     couponCartItems.push({

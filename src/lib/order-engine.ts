@@ -10,7 +10,7 @@ import { pushCustomEventToOmnisend, pushOrderToOmnisend } from "@/lib/omnisend";
 import { isEvlvBrandId } from "@/lib/omnisend-order-sync";
 import { crmSkipsCustomerOrderEmail } from "@/lib/order-email-owner";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
-import { getRetailUnitPriceCents } from "@/lib/quantity-pricing";
+import { getRetailUnitPriceCents, sharesQuantityTier, tierQuantityFor } from "@/lib/quantity-pricing";
 import {
   evaluateGlpPairPromotion,
   GLP_PAIR_PROMOTION_CODE,
@@ -239,6 +239,9 @@ export async function runCheckout(
     // added back below as a $0 line (src/lib/free-bac-gift.ts).
     const { items: pricedItems, gift: freeBacGift } = splitFreeBacGift(input.items, { brand, isWholesale });
 
+    // EVLV UK/AU: all vials in the order share one 3/5/10 pack tier.
+    const tierQuantity = tierQuantityFor(pricedItems, sharesQuantityTier(brand));
+
     for (const item of pricedItems) {
       const quantity = Math.max(1, Math.floor(item.quantity));
       const mapping = await tx.storeMapping.findFirst({
@@ -304,7 +307,7 @@ export async function runCheckout(
         : dealActive ? (mapping.dealPriceCents as number) : mapping.storePriceCents;
       const unitPriceCents = isWholesale
         ? (mapping.wholesaleCasePriceCents as number) / 10
-        : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
+        : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents, tierQuantity(quantity));
       grossCentsTotal += unitPriceCents * quantity;
       cogsCentsTotal += unitCogsCents * quantity;
 
