@@ -41,12 +41,38 @@ export function multiBuyFreeUnits(units: number, kind: MultiBuyKind, b3g2 = B3G2
   return Math.max(b2g1, b3g2Free);
 }
 
+export type MultiBuyMode = "off" | MultiBuyKind;
+
+export function parseMultiBuyMode(value: unknown): MultiBuyMode {
+  return value === "bogo" || value === "b2g1" ? value : "off";
+}
+
+export function isEvlvUsDomain(brandDomain?: string | null) {
+  return brandDomain?.toLowerCase().replace(/^www\./, "") === "evlvpeptides.com";
+}
+
 export function evlvHalloweenPromotionOptions(options: {
   active: boolean;
   startsAt?: Date | null;
   endsAt?: Date | null;
   brandDomain?: string | null;
+  /** EVLV US only: the deal picked on the Promotions page (Brand.multiBuyMode). */
+  multiBuyMode?: string | null;
 }) {
+  // Dec 1 2026 (Nikola): the EVLV US deal is a switch in the CRM, not dates in
+  // code. Off = normal prices; BOGO or Buy 2 Get 1 run from the moment it is
+  // saved until it is switched again. EVLV_MULTIBUY_DISABLED=1 forces off.
+  if (isEvlvUsDomain(options.brandDomain)) {
+    const mode = process.env.EVLV_MULTIBUY_DISABLED === "1" ? "off" : parseMultiBuyMode(options.multiBuyMode);
+    return {
+      active: mode !== "off",
+      startsAt: null,
+      endsAt: null,
+      b2g1From: mode === "b2g1" ? new Date(0) : null,
+      forceLiveFromCode: false,
+      mode,
+    };
+  }
   const domain = options.brandDomain?.toLowerCase().replace(/^www\./, "");
   const forceLiveFromCode = domain === "evlvpeptides.com";
   return {
@@ -56,6 +82,7 @@ export function evlvHalloweenPromotionOptions(options: {
     // From this instant the rule is Buy 2, Get 1 Free (EVLV only).
     b2g1From: forceLiveFromCode && !b2g1Disabled() ? EVLV_B2G1_STARTS_AT : null,
     forceLiveFromCode,
+    mode: (options.active ? "bogo" : "off") as MultiBuyMode,
   };
 }
 

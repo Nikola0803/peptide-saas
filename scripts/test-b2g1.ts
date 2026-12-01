@@ -19,7 +19,7 @@ const at = (iso: string) => new Date(iso).getTime();
 // it is switched back on.
 const B2G1_FROM = new Date("2026-12-01T07:59:59.000Z");
 const B2G1_TO = new Date("2026-12-07T07:59:59.000Z");
-const evlv = { ...live, startsAt: live.startsAt, endsAt: B2G1_TO, b2g1From: B2G1_FROM };
+const evlv = { ...live, active: true, startsAt: null, endsAt: B2G1_TO, b2g1From: B2G1_FROM };
 const run = (lines: Record<number, number>, now = at("2026-12-02T12:00:00Z"), b3g2 = false) =>
   evaluateHalloweenBogo(cart(lines), { ...evlv, isWholesale: false, now, b3g2 });
 
@@ -49,20 +49,26 @@ assert.equal(run({ 9600: 1, 8400: 1, 3000: 1 }, B2G1_FROM.getTime()).discountCen
 assert.equal(run({ 9600: 1, 8400: 1, 3000: 1 }, B2G1_TO.getTime()).discountCents, 0);
 console.log("ok - switch (test window): BOGO before, B2G1 from the switch instant, off at the end");
 
-// Live config: BOGO ended Tue Dec 1, 12:00 PM PT (US normal pricing), never B2G1.
-const runLive = (lines: Record<number, number>, now: number) =>
-  evaluateHalloweenBogo(cart(lines), { ...live, isWholesale: false, now });
+// Live config (Dec 1 2026): the EVLV US deal is the CRM switch Brand.multiBuyMode.
+const mode = (m: string | null) => evlvHalloweenPromotionOptions({ active: false, brandDomain: "evlvpeptides.com", multiBuyMode: m });
+const runMode = (m: string | null, lines: Record<number, number>) =>
+  evaluateHalloweenBogo(cart(lines), { ...mode(m), isWholesale: false, now: at("2026-12-20T12:00:00Z") });
 assert.equal(EVLV_B2G1_STARTS_AT.getTime(), EVLV_B2G1_ENDS_AT.getTime());
-for (const iso of ["2026-12-01T08:00:00Z", "2026-12-01T19:59:59Z"]) {
-  const r = runLive({ 9600: 1, 3000: 1 }, at(iso));
-  assert.equal(r.kind, "bogo", iso);
-  assert.equal(r.discountCents, 3000, iso);
+for (const m of ["off", null, "", "nonsense"]) {
+  assert.equal(runMode(m, { 9600: 1, 3000: 1 }).discountCents, 0, String(m));
+  assert.equal(runMode(m, { 9600: 1, 8400: 1, 3000: 1 }).discountCents, 0, String(m));
 }
-for (const iso of ["2026-12-01T20:00:00Z", "2026-12-06T12:00:00Z", "2026-12-11T07:59:58Z"]) {
-  assert.equal(runLive({ 9600: 1, 3000: 1 }, at(iso)).discountCents, 0, iso);
-  assert.equal(runLive({ 9600: 1, 8400: 1, 3000: 1 }, at(iso)).discountCents, 0, iso);
-}
-console.log("ok - live: BOGO off from Tue Dec 1 12:00 PM PT (normal pricing), Buy 2 Get 1 off");
+assert.equal(runMode("bogo", { 9600: 1, 3000: 1 }).kind, "bogo");
+assert.equal(runMode("bogo", { 9600: 1, 3000: 1 }).discountCents, 3000);
+assert.equal(runMode("b2g1", { 9600: 1, 3000: 1 }).discountCents, 0);
+assert.equal(runMode("b2g1", { 9600: 1, 8400: 1, 3000: 1 }).kind, "b2g1");
+assert.equal(runMode("b2g1", { 9600: 1, 8400: 1, 3000: 1 }).discountCents, 3000);
+process.env.EVLV_MULTIBUY_DISABLED = "1";
+assert.equal(runMode("bogo", { 9600: 1, 3000: 1 }).discountCents, 0);
+delete process.env.EVLV_MULTIBUY_DISABLED;
+// Other brands still use their own active flag and dates.
+assert.equal(evlvHalloweenPromotionOptions({ active: true, brandDomain: "evlvpeptides.co.uk" }).active, true);
+console.log("ok - live: CRM switch off / BOGO / Buy 2 Get 1 (default off), kill switch works");
 
 // Wholesale never.
 assert.equal(evaluateHalloweenBogo(cart({ 3000: 3 }), { ...evlv, isWholesale: true, now: at("2026-12-02T12:00:00Z") }).discountCents, 0);

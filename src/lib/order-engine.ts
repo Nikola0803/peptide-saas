@@ -171,7 +171,7 @@ export async function runCheckout(
       tx.organization.findUnique({ where: { id: organizationId } }),
       tx.brand.findUnique({
         where: { id: brandId },
-        select: { slug: true, domain: true, researchSetActive: true, researchSetStartsAt: true, researchSetEndsAt: true, glpPairActive: true, halloweenBogoActive: true, halloweenStartsAt: true, halloweenEndsAt: true, halloweenFreeShippingCents: true },
+        select: { slug: true, domain: true, researchSetActive: true, researchSetStartsAt: true, researchSetEndsAt: true, glpPairActive: true, halloweenBogoActive: true, halloweenStartsAt: true, halloweenEndsAt: true, halloweenFreeShippingCents: true, multiBuyMode: true },
       }),
       tx.wholesalePartner.findUnique({ where: { contactId: contact.id }, select: { status: true } }),
       tx.order.findFirst({
@@ -396,6 +396,7 @@ export async function runCheckout(
       startsAt: brand?.halloweenStartsAt,
       endsAt: brand?.halloweenEndsAt,
       brandDomain: brand?.domain,
+      multiBuyMode: brand?.multiBuyMode,
     });
     // Kits never take BOGO or Buy 2 Get 1: only single-vial lines count.
     const halloweenPromotion = evaluateHalloweenBogo(couponCartItems.filter((_, i) => !kitFlags[i]), {
