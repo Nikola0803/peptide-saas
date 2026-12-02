@@ -9,7 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { dealDayString } from "@/lib/deal-day";
 import { splitFreeBacGift } from "@/lib/free-bac-gift";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
-import { getDealRetailUnitPriceCents, getRetailUnitPriceCents } from "@/lib/quantity-pricing";
+import { getDealRetailUnitPriceCents, getRetailUnitPriceCents, tenPackPercentForBrand } from "@/lib/quantity-pricing";
 import {
   evaluateGlpPairPromotion,
   GLP_PAIR_PROMOTION_CODE,
@@ -69,6 +69,7 @@ export async function POST(req: NextRequest) {
   // EVLV Australia Black Friday: same lowered price runCheckout() charges.
   const saleBrand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
   const auSale = auBlackFridaySaleApplies(saleBrand);
+  const tenPackPercent = tenPackPercentForBrand(saleBrand);
 
   const couponCartItems: CouponCartItem[] = [];
   const promotionItems: GlpPairPromotionItem[] = [];
@@ -94,8 +95,8 @@ export async function POST(req: NextRequest) {
       ? auBlackFridayUnitPriceCents(mapping.storePriceCents)
       : dealActive ? (mapping.dealPriceCents as number) : mapping.storePriceCents;
     const unitPriceCents = dealActive && !auSale
-      ? getDealRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents)
-      : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
+      ? getDealRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents, tenPackPercent)
+      : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents, tenPackPercent);
 
     subtotalCents += unitPriceCents * quantity;
     couponCartItems.push({
