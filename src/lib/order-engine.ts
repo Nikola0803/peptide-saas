@@ -37,6 +37,13 @@ export function utcDateString(d: Date = new Date()): string {
 }
 
 const FLAT_SHIPPING_CENTS = 1500;
+// EVLV US flat shipping (Nikola, Dec 2 2026). Other stores keep $15.
+const EVLV_US_FLAT_SHIPPING_CENTS = 1790;
+function flatShippingCents(brand: { slug: string; domain: string } | null | undefined): number {
+  if (!brand) return FLAT_SHIPPING_CENTS;
+  const evlvUs = brand.slug.toLowerCase() === "evlv" || brand.domain.toLowerCase().replace(/^www\./, "") === "evlvpeptides.com";
+  return evlvUs ? EVLV_US_FLAT_SHIPPING_CENTS : FLAT_SHIPPING_CENTS;
+}
 const FREE_SHIPPING_THRESHOLD_CENTS = 30000;
 
 export interface CheckoutItemInput {
@@ -571,7 +578,7 @@ export async function runCheckout(
     const freeShippingThresholdCents = halloweenLive
       ? (brand?.halloweenFreeShippingCents ?? FREE_SHIPPING_THRESHOLD_CENTS)
       : FREE_SHIPPING_THRESHOLD_CENTS;
-    const shippingCents = grossCentsTotal >= freeShippingThresholdCents ? 0 : FLAT_SHIPPING_CENTS;
+    const shippingCents = grossCentsTotal >= freeShippingThresholdCents ? 0 : flatShippingCents(brand);
 
     // Card fee only for card payments; P2P orders get the storefront's 5%
     // P2P discount taken off instead (see src/lib/order-profit.ts).
