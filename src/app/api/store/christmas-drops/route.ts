@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 // Returns { live: false } outside the window or when CHRISTMAS_DROPS=0.
 
 const CALENDAR_START = "2026-12-03";
-const CALENDAR_END = "2026-12-24";
+const CALENDAR_END = "2026-12-10"; // Nikola Dec 2: drops run Dec 3 to Dec 10
 
 type DayState = "past" | "today" | "upcoming";
 

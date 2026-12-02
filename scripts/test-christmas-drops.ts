@@ -23,7 +23,7 @@ assert.equal(addDealDays("2026-12-31", 1), "2027-01-01");
 const US = { slug: "evlv", domain: "evlvpeptides.com" };
 
 // Gift days: whole ET days.
-assert.deepEqual(christmasGiftDays(), ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-24"]);
+assert.deepEqual(christmasGiftDays(), ["2026-12-04", "2026-12-10"]);
 assert.equal(freeBacGiftIsLive(at("2026-12-04T05:00:00Z").getTime(), US), true, "gift starts at midnight ET Dec 4");
 assert.equal(freeBacGiftIsLive(at("2026-12-05T04:59:59Z").getTime(), US), true, "gift runs to 11:59 PM ET Dec 4");
 assert.equal(freeBacGiftIsLive(at("2026-12-05T05:00:00Z").getTime(), US), false, "gift over Dec 5");
@@ -43,7 +43,7 @@ delete process.env.FREE_BAC_GIFT_DISABLED;
 
 // Gift split on a gift day: BAC + another paid product -> 1 BAC free.
 const brand = US;
-const giftDay = at("2026-12-11T18:00:00Z").getTime();
+const giftDay = at("2026-12-10T18:00:00Z").getTime();
 const cart = [
   { slug: "bpc-157-10mg", quantity: 1 },
   { slug: "bacteriostatic-water-10ml", quantity: 2 },
@@ -51,7 +51,7 @@ const cart = [
 const split = splitFreeBacGift(cart, { brand, now: giftDay });
 assert.deepEqual(split.gift, { slug: "bacteriostatic-water-10ml", quantity: 1 });
 assert.equal(split.items.find((i) => i.slug === "bacteriostatic-water-10ml")?.quantity, 1);
-assert.equal(splitFreeBacGift(cart, { brand, now: at("2026-12-10T18:00:00Z").getTime() }).gift, null, "no gift Dec 10");
+assert.equal(splitFreeBacGift(cart, { brand, now: at("2026-12-09T18:00:00Z").getTime() }).gift, null, "no gift Dec 9");
 assert.equal(splitFreeBacGift(cart, { brand, isWholesale: true, now: giftDay }).gift, null, "wholesale never");
 assert.equal(splitFreeBacGift([{ slug: "bacteriostatic-water-10ml", quantity: 3 }], { brand, now: giftDay }).gift, null, "BAC alone gets no gift");
 

@@ -25,7 +25,7 @@ export const FREE_BAC_GIFT_ENDS_AT = new Date("2026-11-28T07:59:59.000Z");
 const EVLV_SLUGS = new Set(["evlv", "evlv-au"]);
 const EVLV_DOMAINS = new Set(["evlvpeptides.com", "evlvpeptides.com.au"]);
 
-export const DEFAULT_CHRISTMAS_GIFT_DAYS = ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-24"];
+export const DEFAULT_CHRISTMAS_GIFT_DAYS = ["2026-12-04", "2026-12-10"];
 
 /** Christmas free-gift deal days ("YYYY-MM-DD", US Eastern), sorted. */
 export function christmasGiftDays(): string[] {
