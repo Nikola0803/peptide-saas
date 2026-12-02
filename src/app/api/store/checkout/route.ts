@@ -28,6 +28,8 @@ const bodySchema = z.object({
   paymentMemo: z.string().optional(),
   shippingCents: z.number().int().min(0).optional(),
   customerNote: z.string().optional(),
+  // Santa's gift drop claim from POST /api/store/santa-gift (santa-gift.ts).
+  santaGiftToken: z.string().max(512).optional(),
   // The storefront's own server sits between the real customer and this
   // API (see evlv-site's crm-proxy.ts), so req.headers here would just
   // show the storefront's own server IP — it has to forward the real
@@ -103,6 +105,7 @@ export async function POST(req: NextRequest) {
       paymentMemo: parsed.data.paymentMemo,
       shippingCents: parsed.data.shippingCents,
       customerNote: parsed.data.customerNote,
+      santaGiftToken: parsed.data.santaGiftToken,
       billing: parsed.data.billing,
       shipTo: parsed.data.shipTo,
       ipAddress: parsed.data.ipAddress || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined,

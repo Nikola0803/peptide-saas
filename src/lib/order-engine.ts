@@ -26,6 +26,7 @@ import { JOIN25_PREFIX } from "@/lib/welcome-coupon";
 import { evaluateHalloweenBogo, evlvHalloweenPromotionOptions, halloweenPromotionIsLive } from "@/lib/halloween-bogo-promotion";
 import { evaluateKitTiers, isKitLine, KIT_TIER_PROMOTION_CODE, type KitTierItem } from "@/lib/kit-tier-promotion";
 import { splitFreeBacGift, FREE_BAC_GIFT_PROMOTION_CODE } from "@/lib/free-bac-gift";
+import { splitSantaGift, santaGiftMinCents, SantaGiftError, SANTA_GIFT_PROMOTION_CODE } from "@/lib/santa-gift";
 import { dealDayString } from "@/lib/deal-day";
 
 // "YYYY-MM-DD" in UTC -- the calendar day used to decide whether a
@@ -88,6 +89,9 @@ export interface CheckoutInput {
   // Shipping is calculated from the server-authoritative discounted total.
   shippingCents?: number;
   customerNote?: string;
+  // Santa's gift drop claim (src/lib/santa-gift.ts). Makes one BAC water
+  // line $0 when valid and the product subtotal reaches the minimum.
+  santaGiftToken?: string;
   // evlv-site's checkout sends the customer/shipping address as a flat
   // "billing" object (firstName/lastName/zip, no address book concept) —
   // this is the real shape, kept separate from the more general `shipTo`
@@ -119,7 +123,9 @@ export class CheckoutError extends Error {
       | "UNKNOWN_PRODUCT"
       | "OUT_OF_STOCK"
       | "WHOLESALE_CASE_QUANTITY"
-      | "WHOLESALE_PRICE_UNAVAILABLE",
+      | "WHOLESALE_PRICE_UNAVAILABLE"
+      | "SANTA_GIFT_EXPIRED"
+      | "SANTA_GIFT_MIN_SPEND",
     public readonly detail?: unknown
   ) {
     super(message);
@@ -247,7 +253,17 @@ export async function runCheckout(
 
     // Today-only free BAC water: one unit is taken out before pricing and
     // added back below as a $0 line (src/lib/free-bac-gift.ts).
-    const { items: pricedItems, gift: freeBacGift } = splitFreeBacGift(input.items, { brand, isWholesale });
+    const { items: afterBacGift, gift: freeBacGift } = splitFreeBacGift(input.items, { brand, isWholesale });
+    // Santa's gift drop: a second free BAC unit, only with a valid claim
+    // token and only if the paid products reach the minimum (checked below).
+    let santaSplit: { items: CheckoutItemInput[]; gift: { slug: string; quantity: number } | null };
+    try {
+      santaSplit = splitSantaGift(afterBacGift, { token: input.santaGiftToken, brandId, brand, isWholesale });
+    } catch (err) {
+      if (err instanceof SantaGiftError) throw new CheckoutError(err.message, err.code);
+      throw err;
+    }
+    const { items: pricedItems, gift: santaGift } = santaSplit;
 
     for (const item of pricedItems) {
       const quantity = Math.max(1, Math.floor(item.quantity));
@@ -376,27 +392,40 @@ export async function runCheckout(
       });
     }
 
-    if (freeBacGift) {
+    if (santaGift) {
+      const santaMinCents = santaGiftMinCents();
+      if (grossCentsTotal < santaMinCents) {
+        throw new CheckoutError(
+          `Santa's free gift needs a $${(santaMinCents / 100).toFixed(0)} order. Add $${((santaMinCents - grossCentsTotal) / 100).toFixed(2)} more, or remove the gift to check out.`,
+          "SANTA_GIFT_MIN_SPEND",
+          { minSpendCents: santaMinCents, subtotalCents: grossCentsTotal },
+        );
+      }
+    }
+
+    for (const gift of [freeBacGift, santaGift]) {
+      if (!gift) continue;
       const giftMapping = await tx.storeMapping.findFirst({
-        where: { brandId, slug: freeBacGift.slug, active: true },
+        where: { brandId, slug: gift.slug, active: true },
         include: { product: true },
       });
       if (giftMapping) {
-        cogsCentsTotal += (giftMapping.cogsCents ?? giftMapping.product.cogsCents) * freeBacGift.quantity;
+        cogsCentsTotal += (giftMapping.cogsCents ?? giftMapping.product.cogsCents) * gift.quantity;
         if (!bypassInventory) {
-          await tx.product.update({ where: { id: giftMapping.product.id }, data: { masterStock: { decrement: freeBacGift.quantity } } });
+          await tx.product.update({ where: { id: giftMapping.product.id }, data: { masterStock: { decrement: gift.quantity } } });
         }
         resolvedItems.push({
           productId: giftMapping.product.id,
-          slug: freeBacGift.slug,
+          slug: gift.slug,
           sku: giftMapping.product.sku,
-          name: `${giftMapping.product.chemicalName} (free gift)`,
-          quantity: freeBacGift.quantity,
+          name: gift === santaGift ? `${giftMapping.product.chemicalName} (Santa's free gift)` : `${giftMapping.product.chemicalName} (free gift)`,
+          quantity: gift.quantity,
           unitPriceCents: 0,
         });
       }
     }
-    const freeBacGiftApplied = Boolean(freeBacGift) && resolvedItems.some((item) => item.unitPriceCents === 0 && item.slug === freeBacGift?.slug);
+    const freeBacGiftApplied = Boolean(freeBacGift) && resolvedItems.some((item) => item.unitPriceCents === 0 && item.slug === freeBacGift?.slug && !item.name.endsWith("(Santa's free gift)"));
+    const santaGiftApplied = Boolean(santaGift) && resolvedItems.some((item) => item.unitPriceCents === 0 && item.name.endsWith("(Santa's free gift)"));
 
     const marginPercent = org?.minMarginPercent ?? 30;
     const autoApplyCodes = await getAutoApplyCodes(organizationId, contact.id);
@@ -560,6 +589,9 @@ export async function runCheckout(
 
     if (freeBacGiftApplied) {
       appliedCouponCodes = appliedCouponCodes ? `${appliedCouponCodes},${FREE_BAC_GIFT_PROMOTION_CODE}` : FREE_BAC_GIFT_PROMOTION_CODE;
+    }
+    if (santaGiftApplied) {
+      appliedCouponCodes = appliedCouponCodes ? `${appliedCouponCodes},${SANTA_GIFT_PROMOTION_CODE}` : SANTA_GIFT_PROMOTION_CODE;
     }
 
     // Everything downstream (netProfitCents, the merchant fee estimate,
