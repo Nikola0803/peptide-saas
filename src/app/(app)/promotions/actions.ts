@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireOrg } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { utcDateString } from "@/lib/order-engine";
+import { dealDayString } from "@/lib/deal-day";
 import { isEvlvUsDomain, parseMultiBuyMode } from "@/lib/halloween-bogo-promotion";
 
 function str(fd: FormData, key: string): string | null {
@@ -25,7 +25,7 @@ export async function setDealOfTheDay(brandId: string, formData: FormData) {
 
   const storeMappingId = str(formData, "storeMappingId");
   const priceStr = str(formData, "dealPrice");
-  const date = str(formData, "dealDate") || utcDateString();
+  const date = str(formData, "dealDate") || dealDayString();
   if (!storeMappingId) throw new Error("Choose a product");
   const price = Number(priceStr);
   if (!(price > 0)) throw new Error("Deal price must be greater than zero");

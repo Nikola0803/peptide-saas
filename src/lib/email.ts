@@ -321,7 +321,7 @@ export const DEFAULT_TEMPLATES: EmailTemplateDefault[] = [
     name: "Order confirmation (customer)",
     description: "Sent to the customer right after checkout.",
     subject: "Your EVLV order {{orderNumber}} is confirmed",
-    sampleVars: { customerName: "Jordan", orderNumber: "STORE-ABC123", itemsHtml: "<li>BPC-157 10MG x1 — $70.00</li>", shippingFormatted: "$15.00", totalFormatted: "$85.00", paymentMethod: "zelle", paymentMemo: "EVLV-JORDAN" },
+    sampleVars: { customerName: "Jordan", orderNumber: "STORE-ABC123", itemsHtml: "<li>BPC-157 10MG x1 — $70.00</li>", shippingFormatted: "$17.90", totalFormatted: "$87.90", paymentMethod: "zelle", paymentMemo: "EVLV-JORDAN" },
     html: LAYOUT(`
       <h1>Order received, {{customerName}}</h1>
       <p>Your EVLV order <strong>{{orderNumber}}</strong> is reserved and awaiting payment confirmation. A second email will arrive as soon as payment is matched.</p>
@@ -352,7 +352,7 @@ export const DEFAULT_TEMPLATES: EmailTemplateDefault[] = [
     name: "New order notification (office)",
     description: "Sent internally to the office/ops inbox whenever an order comes in.",
     subject: "New order {{orderNumber}} — {{totalFormatted}}",
-    sampleVars: { customerName: "Jordan", customerEmail: "jordan@lab.edu", orderNumber: "STORE-ABC123", itemsHtml: "<li>BPC-157 10MG x1 — $70.00</li>", shippingFormatted: "$15.00", totalFormatted: "$85.00", paymentMethod: "zelle", paymentMemo: "EVLV-JORDAN" },
+    sampleVars: { customerName: "Jordan", customerEmail: "jordan@lab.edu", orderNumber: "STORE-ABC123", itemsHtml: "<li>BPC-157 10MG x1 — $70.00</li>", shippingFormatted: "$17.90", totalFormatted: "$87.90", paymentMethod: "zelle", paymentMemo: "EVLV-JORDAN" },
     html: LAYOUT(`
       <h1>New order: {{orderNumber}}</h1>
       <p>{{customerName}} ({{customerEmail}})</p>

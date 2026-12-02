@@ -1,0 +1,15 @@
+{
+  "_note": "EVLV US Christmas drops, Dec 2-10 (Nikola, Dec 2). One product per day (a product can hold only one date). Day = midnight to midnight US Eastern. percentOff is off the normal single-vial price; 3/5/10 packs get the usual ladder on top. Review with Nikola before running scripts/schedule-christmas-drops.ts --apply.",
+  "brand": "evlv",
+  "days": [
+    { "date": "2026-12-02", "slug": "kpv-10mg", "percentOff": 25 },
+    { "date": "2026-12-03", "slug": "bpc-157-10mg", "percentOff": 25 },
+    { "date": "2026-12-04", "slug": "tb-500-10mg", "percentOff": 25 },
+    { "date": "2026-12-05", "slug": "ghk-cu-100mg", "percentOff": 30 },
+    { "date": "2026-12-06", "slug": "evlv-3-10mg", "percentOff": 30 },
+    { "date": "2026-12-07", "slug": "nad-500mg", "percentOff": 25 },
+    { "date": "2026-12-08", "slug": "ipamorelin-10mg", "percentOff": 25 },
+    { "date": "2026-12-09", "slug": "mots-c-10mg", "percentOff": 25 },
+    { "date": "2026-12-10", "slug": "evlv-2-10mg", "percentOff": 25 }
+  ]
+}
