@@ -5,10 +5,12 @@ import { money } from "@/lib/format";
 import { setDealOfTheDay, clearDealOfTheDay, saveGiveawayConfig, saveCampaignPromotion, setMultiBuyMode } from "./actions";
 import { isEvlvUsDomain, parseMultiBuyMode } from "@/lib/halloween-bogo-promotion";
 import { utcDateString } from "@/lib/order-engine";
+import { dealDayString } from "@/lib/deal-day";
 
 export default async function PromotionsPage() {
   const { organization } = await requireOrg();
   const today = utcDateString();
+  const dealToday = dealDayString();
 
   const brands = await prisma.brand.findMany({
     where: { organizationId: organization.id },
@@ -55,7 +57,7 @@ export default async function PromotionsPage() {
 
       <div className="space-y-6">
         {brands.map((brand) => {
-          const dealMapping = brand.products.find((m) => m.dealDate === today && m.dealPriceCents != null);
+          const dealMapping = brand.products.find((m) => m.dealDate === dealToday && m.dealPriceCents != null);
           const setDealWithBrand = setDealOfTheDay.bind(null, brand.id);
           const saveGiveawayWithBrand = saveGiveawayConfig.bind(null, brand.id);
           const config = brand.giveawayConfig;
@@ -82,7 +84,7 @@ export default async function PromotionsPage() {
                   Deal of the Day {brands.length > 1 ? `-- ${brand.name}` : ""}
                 </h2>
                 <p className="text-xs text-foreground-500 mb-3">
-                  Sets today's ({today} UTC) real price for one product. This is what checkout actually charges the
+                  Sets today's ({dealToday}, US Eastern) real price for one product. This is what checkout actually charges the
                   moment you save it, not just a badge -- the storefront reads it from /api/store/deal-of-the-day.
                 </p>
 
@@ -133,11 +135,11 @@ export default async function PromotionsPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-foreground-600 mb-1">Date (UTC)</label>
+                      <label className="block text-xs font-medium text-foreground-600 mb-1">Date (US Eastern)</label>
                       <input
                         name="dealDate"
                         type="date"
-                        defaultValue={today}
+                        defaultValue={dealToday}
                         className="w-full text-sm border border-background-300 rounded px-2.5 py-1.5 bg-background-50"
                       />
                     </div>

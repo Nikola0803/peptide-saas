@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { resolveHeaderOverride } from "@/lib/store-context";
 import { slugify } from "@/lib/slugify";
-import { utcDateString } from "@/lib/order-engine";
+import { dealDayString } from "@/lib/deal-day";
 import { getBaseUrl } from "@/lib/base-url";
 import { stripDoseSuffix, doseLabel } from "@/lib/dose";
 
@@ -97,7 +97,7 @@ export async function GET(req: NextRequest) {
   type Group = { groupSlug: string; name: string; variants: Variant[] };
 
   const groups = new Map<string, Group>();
-  const today = utcDateString();
+  const today = dealDayString();
   const inventoryDomain = store.brandDomain.toLowerCase().replace(/^www\./, "");
   const bypassInventory =
     inventoryDomain === "zoonetics.co" ||
