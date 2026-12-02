@@ -8,6 +8,7 @@ import { resolveHeaderOverride } from "@/lib/store-context";
 import { prisma } from "@/lib/prisma";
 import { dealDayString } from "@/lib/deal-day";
 import { splitFreeBacGift } from "@/lib/free-bac-gift";
+import { splitSantaGift } from "@/lib/santa-gift";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
 import { getDealRetailUnitPriceCents, getRetailUnitPriceCents, tenPackPercentForBrand } from "@/lib/quantity-pricing";
 import {
@@ -38,6 +39,8 @@ const bodySchema = z.object({
   // and previewed automatically -- no code needs to be typed for that one.
   customerEmail: z.string().email().optional(),
   wholesaleCheckout: z.boolean().optional(),
+  // Santa's gift drop claim: its $0 BAC unit is never priced (santa-gift.ts).
+  santaGiftToken: z.string().max(512).optional(),
 });
 
 // POST /api/store/coupons/validate — a dry-run preview for the storefront's
@@ -80,7 +83,19 @@ export async function POST(req: NextRequest) {
 
   // Same as runCheckout(): the today-only free BAC water unit is never priced.
   const giftBrand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
-  const { items: pricedItems } = splitFreeBacGift(parsed.data.items, { brand: giftBrand, isWholesale: parsed.data.wholesaleCheckout === true });
+  const { items: afterBacGift } = splitFreeBacGift(parsed.data.items, { brand: giftBrand, isWholesale: parsed.data.wholesaleCheckout === true });
+  // Preview only: an expired claim just prices the vial (checkout refuses it).
+  let pricedItems = afterBacGift;
+  try {
+    pricedItems = splitSantaGift(afterBacGift, {
+      token: parsed.data.santaGiftToken,
+      brandId: store.brandId,
+      brand: giftBrand,
+      isWholesale: parsed.data.wholesaleCheckout === true,
+    }).items;
+  } catch {
+    pricedItems = afterBacGift;
+  }
 
   for (const item of pricedItems) {
     const quantity = Math.max(1, Math.floor(item.quantity));

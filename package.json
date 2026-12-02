@@ -23,6 +23,7 @@
     "test:analytics": "tsx scripts/test-analytics.ts",
     "test:bogo": "tsx scripts/test-bogo.ts && tsx scripts/test-b2g1.ts",
     "test:drops": "tsx scripts/test-christmas-drops.ts",
+    "test:santa": "tsx scripts/test-santa-gift.ts",
     "admin:provision-warrior": "tsx scripts/provision-warrior-admin.ts",
     "db:seed:zoonetics": "tsx prisma/seed-zoonetics.ts",
     "db:studio": "prisma studio",
