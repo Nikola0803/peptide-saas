@@ -10,7 +10,7 @@ import { pushCustomEventToOmnisend, pushOrderToOmnisend } from "@/lib/omnisend";
 import { isEvlvBrandId } from "@/lib/omnisend-order-sync";
 import { crmSkipsCustomerOrderEmail } from "@/lib/order-email-owner";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
-import { getRetailUnitPriceCents } from "@/lib/quantity-pricing";
+import { getRetailUnitPriceCents, tenPackPercentForBrand } from "@/lib/quantity-pricing";
 import {
   evaluateGlpPairPromotion,
   GLP_PAIR_PROMOTION_CODE,
@@ -234,6 +234,8 @@ export async function runCheckout(
     const isWholesale = WHOLESALE_ENABLED && input.wholesaleCheckout === true && wholesale?.status === "APPROVED";
     // EVLV Australia Black Friday: regular AU price minus 20% (au-black-friday-sale.ts).
     const auSale = !isWholesale && auBlackFridaySaleApplies(brand);
+    // EVLV US: a 10 Pack (10+ vials of one product) is 15% off (quantity-pricing.ts).
+    const tenPackPercent = tenPackPercentForBrand(brand);
 
     // Today-only free BAC water: one unit is taken out before pricing and
     // added back below as a $0 line (src/lib/free-bac-gift.ts).
@@ -304,7 +306,7 @@ export async function runCheckout(
         : dealActive ? (mapping.dealPriceCents as number) : mapping.storePriceCents;
       const unitPriceCents = isWholesale
         ? (mapping.wholesaleCasePriceCents as number) / 10
-        : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
+        : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents, tenPackPercent);
       grossCentsTotal += unitPriceCents * quantity;
       cogsCentsTotal += unitCogsCents * quantity;
 
