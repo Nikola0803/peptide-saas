@@ -6,10 +6,10 @@ import { CUSTOMER_REFERRAL_REWARD_ENABLED, REFERRAL_REWARD_CENTS } from "@/lib/c
 import { z } from "zod";
 import { resolveHeaderOverride } from "@/lib/store-context";
 import { prisma } from "@/lib/prisma";
-import { utcDateString } from "@/lib/order-engine";
+import { dealDayString } from "@/lib/deal-day";
 import { splitFreeBacGift } from "@/lib/free-bac-gift";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
-import { getRetailUnitPriceCents } from "@/lib/quantity-pricing";
+import { getDealRetailUnitPriceCents, getRetailUnitPriceCents } from "@/lib/quantity-pricing";
 import {
   evaluateGlpPairPromotion,
   GLP_PAIR_PROMOTION_CODE,
@@ -89,11 +89,13 @@ export async function POST(req: NextRequest) {
     });
     if (!mapping || mapping.storePriceCents == null) continue; // ignore unknown lines, same tolerance as checkout would hit later
 
-    const dealActive = mapping.dealDate === utcDateString() && mapping.dealPriceCents != null;
+    const dealActive = mapping.dealDate === dealDayString() && mapping.dealPriceCents != null;
     const retailUnitPriceCents = auSale
       ? auBlackFridayUnitPriceCents(mapping.storePriceCents)
       : dealActive ? (mapping.dealPriceCents as number) : mapping.storePriceCents;
-    const unitPriceCents = getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
+    const unitPriceCents = dealActive && !auSale
+      ? getDealRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents)
+      : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
 
     subtotalCents += unitPriceCents * quantity;
     couponCartItems.push({

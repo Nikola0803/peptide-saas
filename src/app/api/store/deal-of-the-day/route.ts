@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { resolveHeaderOverride } from "@/lib/store-context";
-import { utcDateString } from "@/lib/order-engine";
+import { dealDayString, dealDayEnd } from "@/lib/deal-day";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unknown or unauthorized store" }, { status: 401 });
   }
 
-  const today = utcDateString();
+  const today = dealDayString();
   const mapping = await prisma.storeMapping.findFirst({
     where: { brandId: store.brandId, active: true, dealDate: today, dealPriceCents: { not: null } },
     include: { product: true },
@@ -28,12 +28,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(null);
   }
 
-  // Midnight UTC tonight -- the countdown target. Deliberately UTC, not
-  // the visitor's local midnight, so the deal flips over at the same
-  // instant for everyone and matches exactly when checkout stops
-  // honoring dealPriceCents (see utcDateString()).
-  const endsAt = new Date(`${today}T00:00:00.000Z`);
-  endsAt.setUTCDate(endsAt.getUTCDate() + 1);
+  // Midnight tonight in the deal time zone (Eastern by default) -- the
+  // countdown target. Not the visitor's local midnight, so the deal flips
+  // over at the same instant for everyone and matches exactly when
+  // checkout stops honoring dealPriceCents (see dealDayString()).
+  const endsAt = dealDayEnd(today);
 
   return NextResponse.json({
     slug: mapping.slug,

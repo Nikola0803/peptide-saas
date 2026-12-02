@@ -10,7 +10,7 @@ import { pushCustomEventToOmnisend, pushOrderToOmnisend } from "@/lib/omnisend";
 import { isEvlvBrandId } from "@/lib/omnisend-order-sync";
 import { crmSkipsCustomerOrderEmail } from "@/lib/order-email-owner";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
-import { getRetailUnitPriceCents } from "@/lib/quantity-pricing";
+import { getDealRetailUnitPriceCents, getRetailUnitPriceCents } from "@/lib/quantity-pricing";
 import {
   evaluateGlpPairPromotion,
   GLP_PAIR_PROMOTION_CODE,
@@ -26,6 +26,7 @@ import { JOIN25_PREFIX } from "@/lib/welcome-coupon";
 import { evaluateHalloweenBogo, evlvHalloweenPromotionOptions, halloweenPromotionIsLive } from "@/lib/halloween-bogo-promotion";
 import { evaluateKitTiers, isKitLine, KIT_TIER_PROMOTION_CODE, type KitTierItem } from "@/lib/kit-tier-promotion";
 import { splitFreeBacGift, FREE_BAC_GIFT_PROMOTION_CODE } from "@/lib/free-bac-gift";
+import { dealDayString } from "@/lib/deal-day";
 
 // "YYYY-MM-DD" in UTC -- the calendar day used to decide whether a
 // StoreMapping's Deal of the Day is currently active and to bucket
@@ -36,6 +37,13 @@ export function utcDateString(d: Date = new Date()): string {
 }
 
 const FLAT_SHIPPING_CENTS = 1500;
+// EVLV US flat shipping (Nikola, Dec 2 2026). Other stores keep $15.
+const EVLV_US_FLAT_SHIPPING_CENTS = 1790;
+function flatShippingCents(brand: { slug: string; domain: string } | null | undefined): number {
+  if (!brand) return FLAT_SHIPPING_CENTS;
+  const evlvUs = brand.slug.toLowerCase() === "evlv" || brand.domain.toLowerCase().replace(/^www\./, "") === "evlvpeptides.com";
+  return evlvUs ? EVLV_US_FLAT_SHIPPING_CENTS : FLAT_SHIPPING_CENTS;
+}
 const FREE_SHIPPING_THRESHOLD_CENTS = 30000;
 
 export interface CheckoutItemInput {
@@ -298,13 +306,15 @@ export async function runCheckout(
       // Deal of the Day: if this mapping has a deal scheduled for today,
       // that IS the real price -- not just a display discount (see the
       // dealPriceCents/dealDate doc comment in schema.prisma).
-      const dealActive = mapping.dealDate === utcDateString() && mapping.dealPriceCents != null;
+      const dealActive = mapping.dealDate === dealDayString() && mapping.dealPriceCents != null;
       const retailUnitPriceCents = auSale
         ? auBlackFridayUnitPriceCents(mapping.storePriceCents)
         : dealActive ? (mapping.dealPriceCents as number) : mapping.storePriceCents;
       const unitPriceCents = isWholesale
         ? (mapping.wholesaleCasePriceCents as number) / 10
-        : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
+        : dealActive && !auSale
+          ? getDealRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents)
+          : getRetailUnitPriceCents(retailUnitPriceCents, quantity, mapping.retailCasePriceCents);
       grossCentsTotal += unitPriceCents * quantity;
       cogsCentsTotal += unitCogsCents * quantity;
 
@@ -568,7 +578,7 @@ export async function runCheckout(
     const freeShippingThresholdCents = halloweenLive
       ? (brand?.halloweenFreeShippingCents ?? FREE_SHIPPING_THRESHOLD_CENTS)
       : FREE_SHIPPING_THRESHOLD_CENTS;
-    const shippingCents = grossCentsTotal >= freeShippingThresholdCents ? 0 : FLAT_SHIPPING_CENTS;
+    const shippingCents = grossCentsTotal >= freeShippingThresholdCents ? 0 : flatShippingCents(brand);
 
     // Card fee only for card payments; P2P orders get the storefront's 5%
     // P2P discount taken off instead (see src/lib/order-profit.ts).

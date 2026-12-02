@@ -432,7 +432,8 @@ model StoreMapping {
   slug   String?
   active Boolean @default(true)
 
-  // Deal of the Day: when dealDate is today (UTC, "YYYY-MM-DD") this
+  // Deal of the Day: when dealDate is today (US Eastern deal day, see
+  // src/lib/deal-day.ts, "YYYY-MM-DD") this
   // mapping's real charged price becomes dealPriceCents instead of
   // storePriceCents -- checked in both the storefront feed (/api/store/
   // products) and checkout's own price resolution in order-engine.ts, so
