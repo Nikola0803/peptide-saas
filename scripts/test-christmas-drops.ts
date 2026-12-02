@@ -20,25 +20,29 @@ assert.equal(dealDayEnd("2026-12-24").toISOString(), "2026-12-25T05:00:00.000Z")
 assert.equal(dealDayStart("2027-07-04").toISOString(), "2027-07-04T04:00:00.000Z", "summer time");
 assert.equal(addDealDays("2026-12-31", 1), "2027-01-01");
 
+const US = { slug: "evlv", domain: "evlvpeptides.com" };
+
 // Gift days: whole ET days.
 assert.deepEqual(christmasGiftDays(), ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-24"]);
-assert.equal(freeBacGiftIsLive(at("2026-12-04T05:00:00Z").getTime()), true, "gift starts at midnight ET Dec 4");
-assert.equal(freeBacGiftIsLive(at("2026-12-05T04:59:59Z").getTime()), true, "gift runs to 11:59 PM ET Dec 4");
-assert.equal(freeBacGiftIsLive(at("2026-12-05T05:00:00Z").getTime()), false, "gift over Dec 5");
-assert.equal(freeBacGiftIsLive(at("2026-12-03T15:00:00Z").getTime()), false, "no gift on a drop-only day");
-assert.equal(freeBacGiftIsLive(at("2026-11-27T12:00:00Z").getTime()), true, "Black Friday window still works");
+assert.equal(freeBacGiftIsLive(at("2026-12-04T05:00:00Z").getTime(), US), true, "gift starts at midnight ET Dec 4");
+assert.equal(freeBacGiftIsLive(at("2026-12-05T04:59:59Z").getTime(), US), true, "gift runs to 11:59 PM ET Dec 4");
+assert.equal(freeBacGiftIsLive(at("2026-12-05T05:00:00Z").getTime(), US), false, "gift over Dec 5");
+assert.equal(freeBacGiftIsLive(at("2026-12-03T15:00:00Z").getTime(), US), false, "no gift on a drop-only day");
+assert.equal(freeBacGiftIsLive(at("2026-11-27T12:00:00Z").getTime(), US), true, "Black Friday window still works");
 process.env.CHRISTMAS_GIFT_DAYS = "2026-12-05";
-assert.equal(freeBacGiftIsLive(at("2026-12-05T15:00:00Z").getTime()), true, "env override adds a day");
-assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime()), false, "env override replaces the list");
+assert.equal(freeBacGiftIsLive(at("2026-12-05T15:00:00Z").getTime(), US), true, "env override adds a day");
+assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), US), false, "env override replaces the list");
 process.env.CHRISTMAS_GIFT_DAYS = "off";
-assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime()), false, "off cancels gift days");
+assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), US), false, "off cancels gift days");
 delete process.env.CHRISTMAS_GIFT_DAYS;
+assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), { slug: "evlv-au", domain: "evlvpeptides.com.au" }), false, "gift days are US only");
+assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime()), false, "no brand: only the BF window counts");
 process.env.FREE_BAC_GIFT_DISABLED = "1";
-assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime()), false, "kill switch");
+assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), US), false, "kill switch");
 delete process.env.FREE_BAC_GIFT_DISABLED;
 
 // Gift split on a gift day: BAC + another paid product -> 1 BAC free.
-const brand = { slug: "evlv", domain: "evlvpeptides.com" };
+const brand = US;
 const giftDay = at("2026-12-11T18:00:00Z").getTime();
 const cart = [
   { slug: "bpc-157-10mg", quantity: 1 },

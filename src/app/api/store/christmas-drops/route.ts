@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const byDay = new Map(mappings.map((m) => [m.dealDate as string, m]));
 
   const brand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
-  const giftBrand = brandGetsFreeBacGift(brand);
+  const giftBrand = brandGetsFreeBacGift(brand) && (brand?.slug === "evlv" || brand?.domain?.replace(/^www\./, "") === "evlvpeptides.com");
   const giftDays = giftBrand ? new Set(christmasGiftDays()) : new Set<string>();
 
   const describe = (m: (typeof mappings)[number]) => {
@@ -79,7 +79,7 @@ export async function GET(req: NextRequest) {
     todayMapping && todayMapping.slug && todayMapping.storePriceCents != null
       ? { ...describe(todayMapping), endsAt: dealDayEnd(today).toISOString() }
       : null;
-  const giftLive = giftBrand && freeBacGiftIsLive();
+  const giftLive = giftBrand && freeBacGiftIsLive(Date.now(), brand);
   const nextGiftDay = [...giftDays].find((d) => d > today) ?? null;
 
   return NextResponse.json({

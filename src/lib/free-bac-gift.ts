@@ -39,10 +39,24 @@ export function isChristmasGiftDay(now = Date.now()): boolean {
   return christmasGiftDays().includes(dealDayString(new Date(now)));
 }
 
-export function freeBacGiftIsLive(now = Date.now()): boolean {
+type GiftBrand = { slug?: string | null; domain?: string | null } | null | undefined;
+
+/** Christmas gift days are EVLV US only (the drops calendar is US). */
+function isUsEvlvBrand(brand: GiftBrand): boolean {
+  if (!brand) return false;
+  const slug = brand.slug?.toLowerCase() ?? "";
+  const domain = brand.domain?.toLowerCase().replace(/^www\./, "") ?? "";
+  return slug === "evlv" || domain === "evlvpeptides.com";
+}
+
+/**
+ * Is the gift live? Pass the brand: Christmas gift days only count for EVLV
+ * US. Without a brand only the Black Friday window counts.
+ */
+export function freeBacGiftIsLive(now = Date.now(), brand?: GiftBrand): boolean {
   if (process.env.FREE_BAC_GIFT_DISABLED === "1") return false;
   if (now >= FREE_BAC_GIFT_STARTS_AT.getTime() && now < FREE_BAC_GIFT_ENDS_AT.getTime()) return true;
-  return isChristmasGiftDay(now);
+  return isUsEvlvBrand(brand) && isChristmasGiftDay(now);
 }
 
 export function brandGetsFreeBacGift(brand: { slug?: string | null; domain?: string | null } | null | undefined): boolean {
@@ -66,7 +80,7 @@ export function splitFreeBacGift<T extends GiftCartItem>(
   items: T[],
   options: { brand: { slug?: string | null; domain?: string | null } | null | undefined; isWholesale?: boolean; now?: number },
 ): { items: T[]; gift: GiftCartItem | null } {
-  if (options.isWholesale || !brandGetsFreeBacGift(options.brand) || !freeBacGiftIsLive(options.now)) {
+  if (options.isWholesale || !brandGetsFreeBacGift(options.brand) || !freeBacGiftIsLive(options.now, options.brand)) {
     return { items, gift: null };
   }
   const hasOtherPaidItem = items.some((item) => item.slug !== FREE_BAC_GIFT_SLUG && Math.floor(item.quantity) > 0);
