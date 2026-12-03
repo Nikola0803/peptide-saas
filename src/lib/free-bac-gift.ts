@@ -16,6 +16,7 @@
 // ("2026-12-04,2026-12-11"), or set it to "off" to cancel them.
 
 import { dealDayString } from "@/lib/deal-day";
+import { auStockupOfferLive } from "@/lib/au-stockup-offer";
 
 export const FREE_BAC_GIFT_SLUG = "bacteriostatic-water-10ml";
 export const FREE_BAC_GIFT_PROMOTION_CODE = "FREEBAC";
@@ -56,6 +57,8 @@ function isUsEvlvBrand(brand: GiftBrand): boolean {
 export function freeBacGiftIsLive(now = Date.now(), brand?: GiftBrand): boolean {
   if (process.env.FREE_BAC_GIFT_DISABLED === "1") return false;
   if (now >= FREE_BAC_GIFT_STARTS_AT.getTime() && now < FREE_BAC_GIFT_ENDS_AT.getTime()) return true;
+  // EVLV Australia welcome kit: free BAC water on every order (au-stockup-offer.ts).
+  if (auStockupOfferLive(brand, now)) return true;
   return isUsEvlvBrand(brand) && isChristmasGiftDay(now);
 }
 

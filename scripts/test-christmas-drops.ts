@@ -35,7 +35,10 @@ assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), US), false,
 process.env.CHRISTMAS_GIFT_DAYS = "off";
 assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), US), false, "off cancels gift days");
 delete process.env.CHRISTMAS_GIFT_DAYS;
+// AU has its own standing welcome-kit gift (au-stockup-offer.ts); with it off, gift days stay US only.
+process.env.AU_STOCKUP_DISABLED = "1";
 assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), { slug: "evlv-au", domain: "evlvpeptides.com.au" }), false, "gift days are US only");
+delete process.env.AU_STOCKUP_DISABLED;
 assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime()), false, "no brand: only the BF window counts");
 process.env.FREE_BAC_GIFT_DISABLED = "1";
 assert.equal(freeBacGiftIsLive(at("2026-12-04T15:00:00Z").getTime(), US), false, "kill switch");
