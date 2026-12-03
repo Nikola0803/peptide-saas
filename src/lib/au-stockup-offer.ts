@@ -24,3 +24,10 @@ export function auStockupOfferLive(brand: OfferBrand, now = Date.now()): boolean
   if (process.env.AU_STOCKUP_DISABLED === "1") return false;
   return isEvlvAuBrand(brand) && now >= AU_STOCKUP_STARTS_AT.getTime();
 }
+
+// AU Christmas drops (Dec 4-10 2026): a vial at its Deal of the Day price is
+// its own deal and is left out of Buy 2 Get 1, so a 25%-off drop vial is never
+// also the free one. AU_DROPS_STACK_B2G1=1 lets them stack instead.
+export function auDropSkipsMultiBuy(brand: OfferBrand): boolean {
+  return isEvlvAuBrand(brand) && process.env.AU_DROPS_STACK_B2G1 !== "1";
+}

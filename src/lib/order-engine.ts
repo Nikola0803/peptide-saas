@@ -28,6 +28,7 @@ import { evaluateKitTiers, isKitLine, KIT_TIER_PROMOTION_CODE, type KitTierItem 
 import { splitFreeBacGift, FREE_BAC_GIFT_PROMOTION_CODE } from "@/lib/free-bac-gift";
 import { splitSantaGift, santaGiftMinCents, SantaGiftError, SANTA_GIFT_PROMOTION_CODE } from "@/lib/santa-gift";
 import { dealDayString } from "@/lib/deal-day";
+import { auDropSkipsMultiBuy } from "@/lib/au-stockup-offer";
 
 // "YYYY-MM-DD" in UTC -- the calendar day used to decide whether a
 // StoreMapping's Deal of the Day is currently active and to bucket
@@ -231,6 +232,9 @@ export async function runCheckout(
     // Parallel to couponCartItems: which lines are retail 10-vial kits.
     // Kits never take BOGO and get the kit-sale tier instead.
     const kitFlags: boolean[] = [];
+    // AU: drop-priced vials stay out of Buy 2 Get 1 (au-stockup-offer.ts).
+    const dropFlags: boolean[] = [];
+    const dropSkipsMultiBuy = auDropSkipsMultiBuy(brand);
     const kitItems: KitTierItem[] = [];
     // ZOONETICS and both EVLV markets are fulfilled as always-available catalogs —
     // inventory counts must never block or be decremented by their orders.
@@ -382,6 +386,7 @@ export async function runCheckout(
       couponCartItems.push({ productId: product.id, quantity, unitPriceCents, cogsCents: unitCogsCents });
       const kitLine = !isWholesale && isKitLine(quantity, mapping.retailCasePriceCents);
       kitFlags.push(kitLine);
+      dropFlags.push(dropSkipsMultiBuy && dealActive);
       if (kitLine) kitItems.push({ quantity, unitPriceCents, wholesaleCasePriceCents: mapping.wholesaleCasePriceCents });
       promotionItems.push({
         slug: item.slug,
@@ -440,7 +445,7 @@ export async function runCheckout(
       multiBuyMode: brand?.multiBuyMode,
     });
     // Kits never take BOGO or Buy 2 Get 1: only single-vial lines count.
-    const halloweenPromotion = evaluateHalloweenBogo(couponCartItems.filter((_, i) => !kitFlags[i]), {
+    const halloweenPromotion = evaluateHalloweenBogo(couponCartItems.filter((_, i) => !kitFlags[i] && !dropFlags[i]), {
       ...halloweenWindow,
       isWholesale,
     });

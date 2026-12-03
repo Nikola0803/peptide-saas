@@ -7,6 +7,7 @@ import { z } from "zod";
 import { resolveHeaderOverride } from "@/lib/store-context";
 import { prisma } from "@/lib/prisma";
 import { dealDayString } from "@/lib/deal-day";
+import { auDropSkipsMultiBuy } from "@/lib/au-stockup-offer";
 import { splitFreeBacGift } from "@/lib/free-bac-gift";
 import { splitSantaGift } from "@/lib/santa-gift";
 import { resolveCoupons, evaluateCoupons, getAutoApplyCodes, type CouponCartItem } from "@/lib/coupon-engine";
@@ -78,6 +79,8 @@ export async function POST(req: NextRequest) {
   const promotionItems: GlpPairPromotionItem[] = [];
   // Same kit rule as runCheckout(): retail 10-vial kits never take BOGO.
   const kitFlags: boolean[] = [];
+  // AU: drop-priced vials stay out of Buy 2 Get 1 (au-stockup-offer.ts).
+  const dropFlags: boolean[] = [];
   const kitItems: KitTierItem[] = [];
   let subtotalCents = 0;
 
@@ -122,6 +125,7 @@ export async function POST(req: NextRequest) {
     });
     const kitLine = isKitLine(quantity, mapping.retailCasePriceCents);
     kitFlags.push(kitLine);
+    dropFlags.push(auDropSkipsMultiBuy(saleBrand) && dealActive);
     if (kitLine) kitItems.push({ quantity, unitPriceCents, wholesaleCasePriceCents: mapping.wholesaleCasePriceCents });
     promotionItems.push({
       slug: item.slug,
@@ -162,7 +166,7 @@ export async function POST(req: NextRequest) {
 
   const autoApplyCodes = await getAutoApplyCodes(store.organizationId, contactId);
   const join25Code = autoApplyCodes.find((code) => code.toUpperCase().startsWith(JOIN25_PREFIX));
-  const halloweenPromotion = evaluateHalloweenBogo(couponCartItems.filter((_, i) => !kitFlags[i]), {
+  const halloweenPromotion = evaluateHalloweenBogo(couponCartItems.filter((_, i) => !kitFlags[i] && !dropFlags[i]), {
     ...evlvHalloweenPromotionOptions({
       active: brandAllowsSitewideEvents(brand) && (brand?.halloweenBogoActive ?? false),
       startsAt: brand?.halloweenStartsAt,

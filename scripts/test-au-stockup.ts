@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { evaluateHalloweenBogo, evlvHalloweenPromotionOptions } from "../src/lib/halloween-bogo-promotion";
 import { freeBacGiftIsLive, splitFreeBacGift } from "../src/lib/free-bac-gift";
-import { auStockupOfferLive } from "../src/lib/au-stockup-offer";
+import { auDropSkipsMultiBuy, auStockupOfferLive } from "../src/lib/au-stockup-offer";
 
 const au = { slug: "evlv-au", domain: "evlvpeptides.com.au" };
 const now = new Date("2026-12-05T00:00:00Z").getTime();
@@ -36,3 +36,12 @@ process.env.AU_STOCKUP_DISABLED = "1";
 assert.equal(auStockupOfferLive(au, now), false);
 assert.equal(evlvHalloweenPromotionOptions({ active: false, brandDomain: "evlvpeptides.com.au" }).mode, "off");
 console.log("ok - kill switch");
+delete process.env.AU_STOCKUP_DISABLED;
+
+// Christmas drops: AU drop vials stay out of Buy 2 Get 1 unless AU_DROPS_STACK_B2G1=1.
+assert.equal(auDropSkipsMultiBuy(au), true);
+assert.equal(auDropSkipsMultiBuy({ slug: "evlv", domain: "evlvpeptides.com" }), false, "US unchanged");
+process.env.AU_DROPS_STACK_B2G1 = "1";
+assert.equal(auDropSkipsMultiBuy(au), false);
+delete process.env.AU_DROPS_STACK_B2G1;
+console.log("ok - AU drop vials skip Buy 2 Get 1");

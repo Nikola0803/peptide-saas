@@ -1,0 +1,13 @@
+{
+  "_note": "EVLV Australia Christmas drops, Dec 4-10 (Nikola, Dec 3). Same rules as the US plan: one product per day, day = midnight to midnight US Eastern (4 PM AEDT), percentOff off the normal AU single-vial price. Drop vials are left out of Buy 2 Get 1 (au-stockup-offer.ts). Run: npm run db:drops:christmas -- --plan=au (dry run), then add --apply.",
+  "brand": "evlv-au",
+  "days": [
+    { "date": "2026-12-04", "slug": "tb-500-10mg", "percentOff": 25 },
+    { "date": "2026-12-05", "slug": "ghk-cu-50mg", "percentOff": 30 },
+    { "date": "2026-12-06", "slug": "evlv-3-10mg", "percentOff": 30 },
+    { "date": "2026-12-07", "slug": "nad-500mg", "percentOff": 25 },
+    { "date": "2026-12-08", "slug": "ipamorelin-5mg", "percentOff": 25 },
+    { "date": "2026-12-09", "slug": "mots-c-10mg", "percentOff": 25 },
+    { "date": "2026-12-10", "slug": "klow-80mg", "percentOff": 25 }
+  ]
+}
