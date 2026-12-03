@@ -1,7 +1,9 @@
 import { PrismaClient } from "@prisma/client";
-import plan from "../prisma/christmas-drops.json";
+import usPlan from "../prisma/christmas-drops.json";
+import auPlan from "../prisma/christmas-drops-au.json";
 
-// Schedules the Christmas daily drops from prisma/christmas-drops.json.
+// Schedules the Christmas daily drops from prisma/christmas-drops.json
+// (EVLV US), or prisma/christmas-drops-au.json with --plan=au (EVLV Australia).
 // Each drop is a normal Deal of the Day (StoreMapping.dealDate +
 // dealPriceCents), so checkout charges it only on its day (US Eastern, see
 // src/lib/deal-day.ts) and the storefront reads it from
@@ -16,12 +18,14 @@ import plan from "../prisma/christmas-drops.json";
 //
 //   npm run db:drops:christmas             -> dry run
 //   npm run db:drops:christmas -- --apply  -> writes the schedule
+//   npm run db:drops:christmas -- --plan=au [--apply]  -> same for EVLV Australia
 //   npm run db:drops:christmas -- --clear  -> lists (with --apply removes) every drop on the plan's dates
 
 type PlanDay = { date: string; slug: string; percentOff: number };
 const prisma = new PrismaClient();
 const apply = process.argv.includes("--apply");
 const clear = process.argv.includes("--clear");
+const plan = process.argv.includes("--plan=au") ? auPlan : usPlan;
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 async function main() {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { resolveHeaderOverride } from "@/lib/store-context";
 import { addDealDays, dealDayEnd, dealDayStart, dealDayString } from "@/lib/deal-day";
+import { isEvlvAuBrand } from "@/lib/au-stockup-offer";
 import { brandGetsFreeBacGift, christmasGiftDays, freeBacGiftIsLive, FREE_BAC_GIFT_SLUG } from "@/lib/free-bac-gift";
 
 export const runtime = "nodejs";
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 // Returns { live: false } outside the window or when CHRISTMAS_DROPS=0.
 
 const CALENDAR_START = "2026-12-02";
+const AU_CALENDAR_START = "2026-12-04"; // EVLV Australia drops start Dec 4 (Nikola Dec 3)
 const CALENDAR_END = "2026-12-10"; // Nikola Dec 2: drops start today, run to Dec 10
 
 type DayState = "past" | "today" | "upcoming";
@@ -36,8 +38,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ live: false });
   }
 
+  const brand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
+  const calendarStart = isEvlvAuBrand(brand) ? AU_CALENDAR_START : CALENDAR_START;
   const dayList: string[] = [];
-  for (let d = CALENDAR_START; d <= CALENDAR_END; d = addDealDays(d, 1)) dayList.push(d);
+  for (let d = calendarStart; d <= CALENDAR_END; d = addDealDays(d, 1)) dayList.push(d);
 
   const mappings = await prisma.storeMapping.findMany({
     where: { brandId: store.brandId, active: true, dealDate: { in: dayList }, dealPriceCents: { not: null } },
@@ -45,7 +49,6 @@ export async function GET(req: NextRequest) {
   });
   const byDay = new Map(mappings.map((m) => [m.dealDate as string, m]));
 
-  const brand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
   const giftBrand = brandGetsFreeBacGift(brand) && (brand?.slug === "evlv" || brand?.domain?.replace(/^www\./, "") === "evlvpeptides.com");
   const giftDays = giftBrand ? new Set(christmasGiftDays()) : new Set<string>();
 
