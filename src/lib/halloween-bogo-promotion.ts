@@ -25,6 +25,8 @@ export const B2G1_PROMOTION_LABEL = "Buy 2, Get 1 Free applied";
 // cheapest free). Off until Nikola says yes; must match the site constant.
 export const B3G2_TIER_ENABLED = false;
 
+import { auStockupOfferLive } from "./au-stockup-offer";
+
 export type MultiBuyKind = "bogo" | "b2g1";
 
 function b2g1Disabled() {
@@ -59,6 +61,19 @@ export function evlvHalloweenPromotionOptions(options: {
   /** EVLV US only: the deal picked on the Promotions page (Brand.multiBuyMode). */
   multiBuyMode?: string | null;
 }) {
+  // EVLV Australia: standing Buy 2 Get 1 Free (au-stockup-offer.ts). Checked
+  // before the US switch; ignores `active`, which callers turn off for AUD
+  // brands (brandAllowsSitewideEvents) to keep BOGO/GLP/Research Set off AU.
+  if (auStockupOfferLive({ domain: options.brandDomain })) {
+    return {
+      active: true,
+      startsAt: null,
+      endsAt: null,
+      b2g1From: new Date(0),
+      forceLiveFromCode: false,
+      mode: "b2g1" as MultiBuyMode,
+    };
+  }
   // Dec 1 2026 (Nikola): the EVLV US deal is a switch in the CRM, not dates in
   // code. Off = normal prices; BOGO or Buy 2 Get 1 run from the moment it is
   // saved until it is switched again. EVLV_MULTIBUY_DISABLED=1 forces off.

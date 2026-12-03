@@ -21,7 +21,7 @@
     "db:prices:evlv-au": "tsx scripts/apply-evlv-au-pricing.ts",
     "db:recalc-profit": "tsx scripts/recalc-order-profit.ts",
     "test:analytics": "tsx scripts/test-analytics.ts",
-    "test:bogo": "tsx scripts/test-bogo.ts && tsx scripts/test-b2g1.ts",
+    "test:bogo": "tsx scripts/test-bogo.ts && tsx scripts/test-b2g1.ts && tsx scripts/test-au-stockup.ts",
     "test:drops": "tsx scripts/test-christmas-drops.ts",
     "test:santa": "tsx scripts/test-santa-gift.ts",
     "admin:provision-warrior": "tsx scripts/provision-warrior-admin.ts",
