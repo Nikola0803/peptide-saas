@@ -7,7 +7,7 @@ import { money, dateTime } from "@/lib/format";
 export default async function PaymentsPage() {
   const { organization } = await requireOrg();
   const payments = await prisma.order.findMany({
-    where: { organizationId: organization.id, paymentMethod: "niftipay" },
+    where: { organizationId: organization.id, paymentMethod: { in: ["allscale", "niftipay"] } },
     include: { brand: true, contact: true },
     orderBy: { placedAt: "desc" },
     take: 200,
@@ -17,14 +17,14 @@ export default async function PaymentsPage() {
 
   return (
     <div>
-      <PageHeader title="Payments" subtitle="Niftipay card payments and reconciliation across EVLV markets" />
+      <PageHeader title="Payments" subtitle="AllScale card payments and reconciliation across EVLV markets" />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <StatCard label="Card orders" value={String(payments.length)} hint="Latest 200 Niftipay orders" />
+        <StatCard label="Card orders" value={String(payments.length)} hint="Latest 200 card orders (AllScale + legacy Niftipay)" />
         <StatCard label="Confirmed" value={String(paid.length)} hint="Confirmed by signed webhook" />
         <StatCard label="Confirmed volume" value={money(paidCents)} hint="Order totals including shipping" />
       </div>
       {payments.length === 0 ? (
-        <EmptyState icon="ri-bank-card-line" title="No Niftipay payments yet" body="AU card orders will appear here as soon as checkout creates them." />
+        <EmptyState icon="ri-bank-card-line" title="No card payments yet" body="AU/UK card orders will appear here as soon as checkout creates them." />
       ) : (
         <div className="rounded-lg border border-background-200 bg-background-50 overflow-x-auto">
           <table className="w-full text-sm">

@@ -3,8 +3,8 @@
 //
 //   products paid = grossCents, minus the storefront's 5% P2P discount when
 //                   the customer paid by Cash App / Zelle / Venmo / other P2P
-//   card fee      = 2.9% + $0.30 of products paid, card (Niftipay) only;
-//                   P2P transfers carry no processor fee
+//   card fee      = 2.9% + $0.30 of products paid, card (AllScale, formerly
+//                   Niftipay) only; P2P transfers carry no processor fee
 //   net profit    = products paid - COGS - card fee - affiliate commission
 //
 // The P2P discount is taken off the products amount only. Shipping is not
@@ -18,7 +18,7 @@ export const P2P_DISCOUNT_PERCENT = 5;
 // storefront sends (cashapp, zelle, venmo, ...) is a P2P transfer. Orders
 // with no payment method (older WooCommerce orders) are treated as card so
 // their fee estimate does not change.
-const CARD_METHODS = new Set(["niftipay", "card", "credit_card", "stripe"]);
+const CARD_METHODS = new Set(["allscale", "niftipay", "card", "credit_card", "stripe"]);
 
 export function isP2PPayment(paymentMethod: string | null | undefined): boolean {
   const method = paymentMethod?.trim().toLowerCase();
