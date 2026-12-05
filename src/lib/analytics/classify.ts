@@ -36,7 +36,7 @@ const SOCIAL_HOSTS = [
 const EMAIL_HOSTS = ["mail.google.com", "outlook.live.com", "outlook.office.com", "mail.yahoo.com", "omnisend.com", "klaviyo.com"];
 // Hosts that are part of the checkout itself (payment pages bouncing the
 // buyer back). A hit from these is the same visit, not a new referral.
-const INTERNAL_HOSTS = ["niftipay", "stripe.com", "paypal.com", "evlvpeptides.com", "evlvpeptides.com.au"];
+const INTERNAL_HOSTS = ["niftipay", "allscale.io", "stripe.com", "paypal.com", "evlvpeptides.com", "evlvpeptides.com.au"];
 
 const AI_HOSTS = ["chatgpt.com", "perplexity.ai", "gemini.google.com", "claude.ai", "copilot.microsoft.com"];
 
