@@ -95,8 +95,8 @@ export function verifyUnsubscribeToken(token: string | null | undefined): { cont
 
 const RESET_TTL_SECONDS = 60 * 60; // 1 hour
 
-export function signResetToken(email: string): string {
-  const exp = Math.floor(Date.now() / 1000) + RESET_TTL_SECONDS;
+export function signResetToken(email: string, ttlSeconds: number = RESET_TTL_SECONDS): string {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
   const body = Buffer.from(JSON.stringify({ email, exp })).toString("base64url");
   const signature = crypto.createHmac("sha256", secret()).update(body).digest("base64url");
   return `${body}.${signature}`;

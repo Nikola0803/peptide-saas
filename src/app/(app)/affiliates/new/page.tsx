@@ -26,6 +26,19 @@ export default function NewAffiliatePage() {
             />
           </div>
           <div>
+            <label className="block text-xs font-medium text-foreground-600 mb-1">Email</label>
+            <input
+              name="email"
+              type="email"
+              required
+              placeholder="jordan@example.com"
+              className="w-full text-sm border border-background-300 rounded px-2.5 py-1.5 bg-background-50"
+            />
+            <p className="text-[11px] text-foreground-500 mt-1">
+              We email their login details for the partner dashboard. If this email already has a store account, they keep their current password.
+            </p>
+          </div>
+          <div>
             <label className="block text-xs font-medium text-foreground-600 mb-1">Coupon code</label>
             <input
               name="couponCode"

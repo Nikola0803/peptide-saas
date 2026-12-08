@@ -438,6 +438,31 @@ export const DEFAULT_TEMPLATES: EmailTemplateDefault[] = [
     `, EVLV_VIAL_HERO),
   },
   {
+    key: "affiliate_account_created",
+    name: "Affiliate added by staff: login details",
+    description: "Sent when staff add an affiliate (or assign a QR owner) with an email in the CRM. Gives them their login for the partner dashboard.",
+    subject: "Your EVLV partner account is ready",
+    sampleVars: {
+      affiliateName: "Jordan",
+      email: "jordan@example.com",
+      passwordLineHtml: "Temporary password: <strong>Ab3dEf7hJk9m</strong>",
+      loginUrl: "https://www.evlvpeptides.com/account",
+      dashboardUrl: "https://www.evlvpeptides.com/partner",
+      setPasswordUrl: "https://www.evlvpeptides.com/account/reset",
+      couponCode: "JORDAN15",
+      ratePercent: "15",
+    },
+    html: LAYOUT(`
+      <h1>Welcome to the EVLV partner program, {{affiliateName}}</h1>
+      <p>We've set up your partner account. Sign in to your partner dashboard to grab your referral link, track clicks and commission, and choose how you'd like to get paid.</p>
+      <p><strong>Your login details</strong><br>Sign in at: <a href="{{loginUrl}}" style="color:#203a37;">{{loginUrl}}</a><br>Email: {{email}}<br>{{{passwordLineHtml}}}</p>
+      <p>Your partner code is <strong>{{couponCode}}</strong> at {{ratePercent}}%.</p>
+      <p><a href="{{dashboardUrl}}" style="display:inline-block;background:#0e1113;color:#ffffff;padding:14px 22px;text-decoration:none;border-radius:5px;font-weight:650;letter-spacing:0.8px;">OPEN PARTNER COMMAND CENTER</a></p>
+      <p>Want your own password? <a href="{{setPasswordUrl}}" style="color:#203a37;">Choose a new password here</a> (link works for 7 days). You can always use "Forgot password" on the sign-in page later.</p>
+      <p>Reply to this email with any questions.</p>
+    `, EVLV_VIAL_HERO),
+  },
+  {
     key: "affiliate_rejected",
     name: "Affiliate application rejected",
     description: "Sent when a self-serve affiliate application is rejected from the Affiliates page.",

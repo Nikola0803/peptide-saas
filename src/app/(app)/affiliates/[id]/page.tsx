@@ -7,9 +7,9 @@ import { money, dateTime } from "@/lib/format";
 import { affiliateLevelForRevenue } from "@/lib/affiliate-program";
 import { getActiveBrand } from "@/lib/active-brand";
 import { AffiliateQrCode } from "../affiliate-qr-code";
-import { approveAffiliate, assignAffiliateOwner, rejectAffiliate, updateAffiliateProgram } from "../actions";
+import { approveAffiliate, assignAffiliateOwner, rejectAffiliate, resendAffiliateLoginDetails, updateAffiliateProgram } from "../actions";
 
-export default async function AffiliateDetailPage({ params }: { params: { id: string } }) {
+export default async function AffiliateDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { loginSent?: string } }) {
   const { organization } = await requireOrg();
   const affiliate = await prisma.affiliate.findFirst({
     where: { id: params.id, organizationId: organization.id },
@@ -20,6 +20,7 @@ export default async function AffiliateDetailPage({ params }: { params: { id: st
         orderBy: { order: { placedAt: "desc" } },
       },
       payoutRequests: { orderBy: { requestedAt: "desc" } },
+      contact: { select: { email: true, passwordHash: true } },
     },
   });
   if (!affiliate) notFound();
@@ -46,6 +47,17 @@ export default async function AffiliateDetailPage({ params }: { params: { id: st
       subtitle={`Partner since ${dateTime(affiliate.createdAt)}`}
       actions={<Link href="/affiliates" className="text-sm border border-background-300 rounded-md px-3 py-1.5 text-foreground-700 hover:bg-background-100">Back to affiliates</Link>}
     />
+
+    {searchParams?.loginSent === "1" && (
+      <div className="mb-6 rounded-lg border border-emerald-300 bg-emerald-50 p-4 text-sm text-foreground-800">
+        Login details are on their way to <strong>{affiliate.contact?.email ?? affiliate.email}</strong>.
+      </div>
+    )}
+    {searchParams?.loginSent === "0" && (
+      <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-foreground-800">
+        The login email could not be sent. Check the email settings, then try again.
+      </div>
+    )}
 
     {affiliate.status === "PENDING" && (
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
@@ -127,7 +139,7 @@ export default async function AffiliateDetailPage({ params }: { params: { id: st
             <label className="block text-xs text-foreground-600">Owner, shop, or placement name
               <input name="name" required defaultValue={affiliate.name} className="mt-1 w-full rounded border border-background-300 bg-background-50 px-3 py-2" />
             </label>
-            <label className="block text-xs text-foreground-600">Owner email <span className="text-foreground-400">(optional)</span>
+            <label className="block text-xs text-foreground-600">Owner email <span className="text-foreground-400">(optional, a new email gets login details)</span>
               <input name="email" type="email" defaultValue={affiliate.email ?? ""} className="mt-1 w-full rounded border border-background-300 bg-background-50 px-3 py-2" />
             </label>
             <label className="block text-xs text-foreground-600">Phone <span className="text-foreground-400">(optional)</span>
@@ -138,6 +150,21 @@ export default async function AffiliateDetailPage({ params }: { params: { id: st
             </label>
             <button className="rounded-md bg-primary-500 px-3 py-2 text-xs font-medium text-background-50 hover:bg-primary-600">Save owner assignment</button>
           </form>
+        </Card>
+        <Card className="p-5">
+          <h2 className="text-sm font-semibold text-foreground-950">Partner dashboard login</h2>
+          {affiliate.contact ? (
+            <p className="mt-1 text-xs text-foreground-500">Signs in at the store with <strong>{affiliate.contact.email}</strong>{affiliate.contact.passwordHash ? "." : " (no password set yet)."} Sending login details again keeps their password if they have one and includes a 7-day link to choose a new one.</p>
+          ) : affiliate.email ? (
+            <p className="mt-1 text-xs text-foreground-500">No login yet. Sending login details creates a store account for {affiliate.email}.</p>
+          ) : (
+            <p className="mt-1 text-xs text-foreground-500">Add an owner email above to give this affiliate a login.</p>
+          )}
+          {(affiliate.contact || affiliate.email) && (
+            <form action={resendAffiliateLoginDetails.bind(null, affiliate.id)} className="mt-3">
+              <button className="rounded-md border border-background-300 px-3 py-2 text-xs font-medium text-foreground-700 hover:bg-background-100">Send login details</button>
+            </form>
+          )}
         </Card>
         <Card className="p-5"><h2 className="text-sm font-semibold text-foreground-950">Level progress</h2><div className="mt-4 flex items-end justify-between"><div><p className="text-2xl font-semibold">{level.current.name}</p><p className="text-xs text-foreground-500">Current program level</p></div><span className="text-xs font-medium text-primary-700">{level.progressPercent}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-background-200"><div className="h-full rounded-full bg-primary-500" style={{ width: `${level.progressPercent}%` }} /></div><p className="mt-3 text-xs text-foreground-500">{level.next ? `${money(level.revenueToNextCents)} confirmed revenue until ${level.next.name}` : "Top level reached"}</p></Card>
         <Card className="p-5"><h2 className="text-sm font-semibold text-foreground-950">Partner profile</h2><dl className="mt-4 space-y-3 text-xs">
