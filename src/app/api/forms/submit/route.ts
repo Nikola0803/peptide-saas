@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushNotifyContactForm } from "@/lib/push-notify";
@@ -8,6 +9,30 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
+
+// Spam guard. The publicKey is visible in every storefront page (the
+// tracking pixel uses it), so on its own it stops nobody: bots were posting
+// straight to this endpoint. Brands listed in FORMS_PROTECTED_BRANDS (comma
+// separated brand slugs or ids, e.g. "evlv,evlv-au,evlv-uk") only accept
+// submissions carrying the shared FORMS_SUBMIT_SECRET header, which only the
+// storefront's server-side /api/contact proxy knows (it runs the honeypot
+// and Cloudflare Turnstile checks first). Brands not listed (e.g. WordPress
+// sites using the connector plugin) behave exactly as before.
+function protectedBrands(): Set<string> {
+  return new Set(
+    (process.env.FORMS_PROTECTED_BRANDS || "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function hasValidSecret(req: NextRequest): boolean {
+  const expected = process.env.FORMS_SUBMIT_SECRET || "";
+  const given = req.headers.get("x-forms-secret") || "";
+  if (!expected || given.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
 
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
@@ -34,6 +59,15 @@ export async function POST(req: NextRequest) {
   });
   if (!config) {
     return NextResponse.json({ error: "Unknown key" }, { status: 404, headers: CORS_HEADERS });
+  }
+
+  const guarded = protectedBrands();
+  if (
+    (guarded.has(config.brand.slug.toLowerCase()) || guarded.has(config.brandId.toLowerCase())) &&
+    !hasValidSecret(req)
+  ) {
+    console.warn("[forms/submit] rejected direct submission for protected brand", config.brand.slug);
+    return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: CORS_HEADERS });
   }
 
   const conversation = await prisma.conversation.create({
