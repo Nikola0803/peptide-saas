@@ -14,16 +14,20 @@ export const dynamic = "force-dynamic";
 // dealPriceCents), so checkout already charges it on its day. This endpoint
 // only describes the calendar for display:
 //   today  -- today's drop (same data as /api/store/deal-of-the-day) or null
-//   days   -- every day from CALENDAR_START to CALENDAR_END with its state.
-//             Past days show what dropped; future days stay hidden (only
-//             "a drop is coming" + whether it's a free gift day), so the
-//             drop is a surprise and nobody waits for a better day.
+//   days   -- every day of the brand's calendar with its state.
+//             Past days show what dropped. US future days stay hidden (only
+//             "a drop is coming" + whether it's a free gift day); AU names
+//             every day's compound up front.
 //   gift   -- whether the free BAC water gift is live today and its end.
 // Returns { live: false } outside the window or when CHRISTMAS_DROPS=0.
 
 const CALENDAR_START = "2026-12-02";
-const AU_CALENDAR_START = "2026-12-04"; // EVLV Australia drops start Dec 4 (Nikola Dec 3)
 const CALENDAR_END = "2026-12-10"; // Nikola Dec 2: drops start today, run to Dec 10
+// EVLV Australia (Nikola Dec 8): a 9-day calendar Dec 8-16 that names every
+// day's compound up front (no "Surprise" days). Prices still only apply on
+// their own day, because each drop is that day's Deal of the Day.
+const AU_CALENDAR_START = "2026-12-08";
+const AU_CALENDAR_END = "2026-12-16";
 
 type DayState = "past" | "today" | "upcoming";
 
@@ -34,14 +38,19 @@ export async function GET(req: NextRequest) {
   }
 
   const today = dealDayString();
-  if (process.env.CHRISTMAS_DROPS === "0" || today > CALENDAR_END) {
+  if (process.env.CHRISTMAS_DROPS === "0") {
     return NextResponse.json({ live: false });
   }
 
   const brand = await prisma.brand.findUnique({ where: { id: store.brandId }, select: { slug: true, domain: true } });
-  const calendarStart = isEvlvAuBrand(brand) ? AU_CALENDAR_START : CALENDAR_START;
+  const au = isEvlvAuBrand(brand);
+  const calendarStart = au ? AU_CALENDAR_START : CALENDAR_START;
+  const calendarEnd = au ? AU_CALENDAR_END : CALENDAR_END;
+  if (today > calendarEnd) return NextResponse.json({ live: false });
+  // AU shows every day's compound; US keeps future days a surprise.
+  const revealUpcoming = au;
   const dayList: string[] = [];
-  for (let d = calendarStart; d <= CALENDAR_END; d = addDealDays(d, 1)) dayList.push(d);
+  for (let d = calendarStart; d <= calendarEnd; d = addDealDays(d, 1)) dayList.push(d);
 
   const mappings = await prisma.storeMapping.findMany({
     where: { brandId: store.brandId, active: true, dealDate: { in: dayList }, dealPriceCents: { not: null } },
@@ -73,7 +82,7 @@ export async function GET(req: NextRequest) {
       state,
       hasDrop: Boolean(m && m.slug && m.storePriceCents != null),
       giftDay: giftDays.has(date),
-      drop: m && m.slug && m.storePriceCents != null && state !== "upcoming" ? describe(m) : null,
+      drop: m && m.slug && m.storePriceCents != null && (state !== "upcoming" || revealUpcoming) ? describe(m) : null,
     };
   });
 
@@ -87,6 +96,8 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     live: true,
+    startDate: calendarStart,
+    endDate: calendarEnd,
     today: todayDrop,
     dayStartsAt: dealDayStart(today).toISOString(),
     endsAt: dealDayEnd(today).toISOString(),
