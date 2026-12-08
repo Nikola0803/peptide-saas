@@ -9,7 +9,7 @@ import { sendTemplate } from "@/lib/email";
 import { AFFILIATE_CODE_RE, normalizeAffiliateCode } from "@/lib/affiliate-program";
 import { createId } from "@/lib/id";
 import { getActiveBrand } from "@/lib/active-brand";
-import { linkAffiliateLogin, sendAffiliateLoginDetails } from "@/lib/affiliate-login";
+import { linkAffiliateLogin, prepareAffiliateLoginDetails, sendAffiliateLoginDetails, type AffiliateLoginDetails } from "@/lib/affiliate-login";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -132,6 +132,30 @@ export async function createBlankAffiliateQr(formData: FormData) {
 
   revalidatePath("/affiliates");
   redirect(`/affiliates/${affiliate.id}`);
+}
+
+export type LoginDetailsState = { error: string | null; details: Omit<AffiliateLoginDetails, "brandId"> | null };
+
+// "Show login details" on the affiliate page: shows the details on screen
+// so staff can send them by text/DM themselves. Sends no email.
+// mode "reset" sets a NEW temporary password (replaces their current one).
+export async function showAffiliateLoginDetails(affiliateId: string, _prev: LoginDetailsState, formData: FormData): Promise<LoginDetailsState> {
+  try {
+    const { organization } = await requireOrg();
+    const affiliate = await prisma.affiliate.findFirst({ where: { id: affiliateId, organizationId: organization.id } });
+    if (!affiliate) return { error: "Affiliate not found", details: null };
+    if (!affiliate.contactId) {
+      if (!affiliate.email) return { error: "Add an owner email for this affiliate first", details: null };
+      await assertAffiliateEmailFree(organization.id, affiliate.email, affiliate.id);
+      await linkAffiliateLogin({ organizationId: organization.id, affiliateId, email: affiliate.email, name: affiliate.name, brandId: affiliate.sourceBrandId });
+    }
+    const mode = formData.get("mode") === "reset" ? "reset" : "auto";
+    const { brandId: _brandId, ...details } = await prepareAffiliateLoginDetails(organization.id, affiliateId, mode);
+    revalidatePath(`/affiliates/${affiliateId}`);
+    return { error: null, details };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Could not load login details", details: null };
+  }
 }
 
 export async function assignAffiliateOwner(affiliateId: string, formData: FormData) {

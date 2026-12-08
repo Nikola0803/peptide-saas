@@ -75,15 +75,34 @@ export async function linkAffiliateLogin(params: {
   return contact;
 }
 
+export interface AffiliateLoginDetails {
+  name: string;
+  email: string;
+  loginUrl: string;
+  dashboardUrl: string;
+  setPasswordUrl: string;
+  couponCode: string;
+  ratePercent: number;
+  // Only set when this call created a new temporary password. Null means
+  // the account keeps the password it already had.
+  temporaryPassword: string | null;
+  brandId: string | null;
+}
+
 /**
- * Emails a staff-added affiliate their login details for the partner
- * dashboard. A Contact with no password yet gets a temporary one in the
- * email. A Contact that already has a password (an existing shopper) keeps
- * it, so we never lock a customer out of their own account; they get a
- * 7-day "choose a password" link instead. Returns false if the email
- * could not be sent.
+ * Builds the login details for an affiliate's partner dashboard account.
+ * mode "auto": a Contact with no password gets a temporary one; a Contact
+ * that already has a password (an existing shopper) keeps it, so we never
+ * lock a customer out of their own account.
+ * mode "reset": staff explicitly asked for a new temporary password, which
+ * replaces the current one.
+ * Every result has a 7-day "choose a password" link.
  */
-export async function sendAffiliateLoginDetails(organizationId: string, affiliateId: string): Promise<boolean> {
+export async function prepareAffiliateLoginDetails(
+  organizationId: string,
+  affiliateId: string,
+  mode: "auto" | "reset" = "auto",
+): Promise<AffiliateLoginDetails> {
   const affiliate = await prisma.affiliate.findFirst({
     where: { id: affiliateId, organizationId },
     include: { contact: true },
@@ -94,37 +113,49 @@ export async function sendAffiliateLoginDetails(organizationId: string, affiliat
 
   const brand = await loginBrand(organizationId, affiliate.sourceBrandId);
   const domain = brand?.domain || "www.evlvpeptides.com";
-  const loginUrl = getStorefrontUrl(domain, "/account");
-  const dashboardUrl = getStorefrontUrl(domain, "/partner");
-  const setPasswordUrl = getStorefrontUrl(
-    domain,
-    `/account/reset?token=${encodeURIComponent(signResetToken(email, SET_PASSWORD_TTL_SECONDS))}&email=${encodeURIComponent(email)}`,
-  );
 
-  let passwordLine: string;
-  if (!contact.passwordHash) {
-    const temporaryPassword = generateTemporaryPassword();
+  let temporaryPassword: string | null = null;
+  if (mode === "reset" || !contact.passwordHash) {
+    temporaryPassword = generateTemporaryPassword();
     await prisma.contact.update({ where: { id: contact.id }, data: { passwordHash: await hashPassword(temporaryPassword) } });
-    passwordLine = `Temporary password: <strong style="font-family:monospace;font-size:16px;letter-spacing:1px;">${escapeHtml(temporaryPassword)}</strong>`;
-  } else {
-    passwordLine = "Password: the one you already use for your account on our store";
   }
 
-  const firstName = (affiliate.firstName || affiliate.name || email).split(" ")[0];
+  return {
+    name: (affiliate.firstName || affiliate.name || email).split(" ")[0],
+    email,
+    loginUrl: getStorefrontUrl(domain, "/account"),
+    dashboardUrl: getStorefrontUrl(domain, "/partner"),
+    setPasswordUrl: getStorefrontUrl(
+      domain,
+      `/account/reset?token=${encodeURIComponent(signResetToken(email, SET_PASSWORD_TTL_SECONDS))}&email=${encodeURIComponent(email)}`,
+    ),
+    couponCode: affiliate.couponCode,
+    ratePercent: affiliate.ratePercent,
+    temporaryPassword,
+    brandId: brand?.id ?? null,
+  };
+}
+
+/** Emails the affiliate their login details (mode "auto"). Returns false if not sent. */
+export async function sendAffiliateLoginDetails(organizationId: string, affiliateId: string): Promise<boolean> {
+  const d = await prepareAffiliateLoginDetails(organizationId, affiliateId, "auto");
+  const passwordLine = d.temporaryPassword
+    ? `Temporary password: <strong style="font-family:monospace;font-size:16px;letter-spacing:1px;">${escapeHtml(d.temporaryPassword)}</strong>`
+    : "Password: the one you already use for your account on our store";
   return sendTemplate(
     organizationId,
     "affiliate_account_created",
-    email,
+    d.email,
     {
-      affiliateName: firstName,
-      email,
+      affiliateName: d.name,
+      email: d.email,
       passwordLineHtml: passwordLine,
-      loginUrl,
-      dashboardUrl,
-      setPasswordUrl,
-      couponCode: affiliate.couponCode,
-      ratePercent: String(affiliate.ratePercent),
+      loginUrl: d.loginUrl,
+      dashboardUrl: d.dashboardUrl,
+      setPasswordUrl: d.setPasswordUrl,
+      couponCode: d.couponCode,
+      ratePercent: String(d.ratePercent),
     },
-    { brandId: brand?.id },
+    { brandId: d.brandId ?? undefined },
   );
 }

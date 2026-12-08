@@ -7,7 +7,8 @@ import { money, dateTime } from "@/lib/format";
 import { affiliateLevelForRevenue } from "@/lib/affiliate-program";
 import { getActiveBrand } from "@/lib/active-brand";
 import { AffiliateQrCode } from "../affiliate-qr-code";
-import { approveAffiliate, assignAffiliateOwner, rejectAffiliate, resendAffiliateLoginDetails, updateAffiliateProgram } from "../actions";
+import { approveAffiliate, assignAffiliateOwner, rejectAffiliate, resendAffiliateLoginDetails, showAffiliateLoginDetails, updateAffiliateProgram } from "../actions";
+import { LoginDetailsPanel } from "../login-details-panel";
 
 export default async function AffiliateDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { loginSent?: string } }) {
   const { organization } = await requireOrg();
@@ -162,9 +163,10 @@ export default async function AffiliateDetailPage({ params, searchParams }: { pa
           )}
           {(affiliate.contact || affiliate.email) && (
             <form action={resendAffiliateLoginDetails.bind(null, affiliate.id)} className="mt-3">
-              <button className="rounded-md border border-background-300 px-3 py-2 text-xs font-medium text-foreground-700 hover:bg-background-100">Send login details</button>
+              <button className="rounded-md border border-background-300 px-3 py-2 text-xs font-medium text-foreground-700 hover:bg-background-100">Email login details</button>
             </form>
           )}
+          {(affiliate.contact || affiliate.email) && <LoginDetailsPanel action={showAffiliateLoginDetails.bind(null, affiliate.id)} />}
         </Card>
         <Card className="p-5"><h2 className="text-sm font-semibold text-foreground-950">Level progress</h2><div className="mt-4 flex items-end justify-between"><div><p className="text-2xl font-semibold">{level.current.name}</p><p className="text-xs text-foreground-500">Current program level</p></div><span className="text-xs font-medium text-primary-700">{level.progressPercent}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-background-200"><div className="h-full rounded-full bg-primary-500" style={{ width: `${level.progressPercent}%` }} /></div><p className="mt-3 text-xs text-foreground-500">{level.next ? `${money(level.revenueToNextCents)} confirmed revenue until ${level.next.name}` : "Top level reached"}</p></Card>
         <Card className="p-5"><h2 className="text-sm font-semibold text-foreground-950">Partner profile</h2><dl className="mt-4 space-y-3 text-xs">
