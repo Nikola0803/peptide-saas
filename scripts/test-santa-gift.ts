@@ -21,9 +21,11 @@ const US = { slug: "evlv", domain: "evlvpeptides.com" };
 const AU = { slug: "evlv-au", domain: "evlvpeptides.com.au" };
 const at = (iso: string) => new Date(iso).getTime();
 
-// Live window: EVLV US only, off on Christmas gift days.
+// Live window: EVLV US + AU (Dec 9), US off on its Christmas gift days.
 assert.equal(santaGiftIsLive(US, at("2026-12-03T15:00:00Z")), true, "live on a normal December day");
-assert.equal(santaGiftIsLive(AU, at("2026-12-03T15:00:00Z")), false, "US only");
+assert.equal(santaGiftIsLive(AU, at("2026-12-03T15:00:00Z")), true, "AU live too");
+assert.equal(santaGiftIsLive(AU, at("2026-12-04T15:00:00Z")), true, "US gift days don't switch AU off");
+assert.equal(santaGiftIsLive({ slug: "zoonetics", domain: "zoonetics.co" }, at("2026-12-03T15:00:00Z")), false, "other brands never");
 assert.equal(santaGiftIsLive(US, at("2026-12-04T15:00:00Z")), false, "off on the Dec 4 gift day (BAC already free)");
 assert.equal(santaGiftIsLive(US, at("2026-12-25T08:00:00Z")), false, "ends Dec 24 11:59 PM PT");
 process.env.SANTA_GIFT_DISABLED = "1";
