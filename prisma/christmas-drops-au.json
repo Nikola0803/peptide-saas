@@ -1,10 +1,10 @@
 {
-  "_note": "EVLV Australia Christmas drops, Dec 8-16 (Nikola, Dec 8: 9 days, a named compound every day, shown up front on the calendar). Dec 8-10 keep the drops already live/scheduled. Same rules as the US plan: one product per day, day = midnight to midnight US Eastern (4 PM AEDT), percentOff off the normal AU single-vial price. Drop vials are left out of Buy 2 Get 1 (au-stockup-offer.ts). Run: npm run db:drops:christmas -- --plan=au (dry run), then add --apply.",
+  "_note": "EVLV Australia Christmas drops, Dec 8-16 (Nikola, Dec 8: 9 days, a named compound every day, shown up front on the calendar). Dec 8-9 keep the drops already live. Dec 10 changed from KLOW to Reta (GLP3-R, evlv-3-10mg) on Dec 9 (Nikola). Same rules as the US plan: one product per day, day = midnight to midnight US Eastern (4 PM AEDT), percentOff off the normal AU single-vial price. Drop vials are left out of Buy 2 Get 1 (au-stockup-offer.ts). Run: npm run db:drops:christmas -- --plan=au (dry run), then add --apply.",
   "brand": "evlv-au",
   "days": [
     { "date": "2026-12-08", "slug": "ipamorelin-5mg", "percentOff": 25 },
     { "date": "2026-12-09", "slug": "mots-c-10mg", "percentOff": 25 },
-    { "date": "2026-12-10", "slug": "klow-80mg", "percentOff": 25 },
+    { "date": "2026-12-10", "slug": "evlv-3-10mg", "percentOff": 25 },
     { "date": "2026-12-11", "slug": "bpc-157-10mg", "percentOff": 25 },
     { "date": "2026-12-12", "slug": "evlv-2-10mg", "percentOff": 25 },
     { "date": "2026-12-13", "slug": "kpv-10mg", "percentOff": 25 },
