@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import pricing from "../prisma/evlv-au-pricing.json";
 import catalog from "../prisma/evlv-catalog.json";
+import auNewProducts from "../prisma/evlv-au-new-products.json";
 import { AUD_PER_USD } from "../src/lib/store-currency";
 
 // Sets EVLV Australia (CRM brand "evlv-au") prices and costs, all in AUD,
@@ -13,9 +14,10 @@ import { AUD_PER_USD } from "../src/lib/store-currency";
 // slug is not in the file is deactivated (it disappears from the AU site).
 // A slug with no AU mapping yet gets one, pointing at the product that the
 // same slug uses on the US store, or (if the US store no longer lists it)
-// the CRM product with that slug's SKU from evlv-catalog.json. If the CRM has
-// no product with that SKU at all, the product is created from the catalog
-// entry (cost = the AU cost in USD, stock 0: AU inventory is not gated). The
+// the CRM product with that slug's SKU from evlv-catalog.json (or, for AU-only
+// products the US never sold, prisma/evlv-au-new-products.json). If the CRM has
+// no product with that SKU at all, the product is created from that entry
+// (cost = the AU cost in USD, stock 0: AU inventory is not gated). The
 // US store's mappings are never touched. Every evlv-au Deal of the Day
 // (Christmas drop) is cleared too, see the note near the end of main().
 //
@@ -56,9 +58,12 @@ async function main() {
   type CatalogItem = {
     slug: string; sku: string; name: string; image?: string; purity?: string; categoryLabel?: string;
     shortDescription?: string; description?: string; storage?: string; reconstitution?: string;
+    variantGroup?: string; variantLabel?: string;
   };
-  const catalogBySlug = new Map((catalog as CatalogItem[]).map((p) => [p.slug, p]));
-  const skuBySlug = new Map((catalog as CatalogItem[]).map((p) => [p.slug, p.sku]));
+  // AU-only products first, so a US catalog entry with the same slug wins.
+  const items = [...(auNewProducts.products as CatalogItem[]), ...(catalog as CatalogItem[])];
+  const catalogBySlug = new Map(items.map((p) => [p.slug, p]));
+  const skuBySlug = new Map(items.map((p) => [p.slug, p.sku]));
   const missingSkus = Object.keys(PRICES)
     .filter((slug) => !productIdBySlug.has(slug) && skuBySlug.has(slug))
     .map((slug) => skuBySlug.get(slug) as string);
@@ -117,6 +122,8 @@ async function main() {
             organizationId: org.id,
             sku: item!.sku,
             chemicalName: item!.name,
+            variantGroup: item!.variantGroup,
+            variantLabel: item!.variantLabel,
             cogsCents: Math.round(price.cogsCents / AUD_PER_USD),
             masterStock: 0,
             imageUrl: item!.image ? `https://evlvpeptides.com${item!.image}` : null,

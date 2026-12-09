@@ -1,5 +1,5 @@
 {
-  "_readme": "EVLV Australia (CRM brand evlv-au) prices in AUD cents. Dec 9 2026 (Nikola): priceCents matched to Peptides Express (peptidesexpress.com.au) to build market share, except TB-500 10mg (A$120) and Tirzepatide 10mg (A$149), kept above PE because PE is close to our cost; sizes PE doesn't sell are priced in proportion. previousPriceCents = the Nov 26 Peptide Centre price, for reference only. cogsCents = our cost per vial (Peptide Centre wholesale, 35% of the old website price), unchanged. The old Peptide Centre sale prices were removed (--sale now charges priceCents). No fixed 10-pack price: 3/5/10 vials get the standard 3%/7%/10% quantity discount. Applying also clears every evlv-au Deal of the Day (Christmas drop), because the drop prices were set from the old, higher prices. Applied by: npm run db:prices:evlv-au [-- --apply]. Slugs in pendingNewProducts have no CRM product yet.",
+  "_readme": "EVLV Australia (CRM brand evlv-au) prices in AUD cents. Dec 9 2026 (Nikola): priceCents matched to Peptides Express (peptidesexpress.com.au) to build market share, except TB-500 10mg (A$120) and Tirzepatide 10mg (A$149), kept above PE because PE is close to our cost; sizes PE doesn't sell are priced in proportion. previousPriceCents = the Nov 26 Peptide Centre price, for reference only. cogsCents = our cost per vial (Peptide Centre wholesale, 35% of the old website price), unchanged. The old Peptide Centre sale prices were removed (--sale now charges priceCents). No fixed 10-pack price: 3/5/10 vials get the standard 3%/7%/10% quantity discount. Applying also clears every evlv-au Deal of the Day (Christmas drop), because the drop prices were set from the old, higher prices. Applied by: npm run db:prices:evlv-au [-- --apply]. Dec 9 2026: the 14 former pendingNewProducts moved into pricesBySlug (PE price for 5-Amino 50mg, CJC-1295 DAC 5mg, HCG 5000IU, TA1 5mg; the rest priced like the other non-PE sizes). Products with no CRM product and no evlv-catalog.json entry are created from prisma/evlv-au-new-products.json. Slugs in pendingNewProducts have no CRM product yet.",
   "currency": "AUD",
   "audPerUsd": 1.3889,
   "pricesBySlug": {
@@ -227,9 +227,7 @@
       "priceCents": 14900,
       "cogsCents": 10465,
       "previousPriceCents": 29900
-    }
-  },
-  "pendingNewProducts": {
+    },
     "5-amino-1mq-50mg": {
       "listName": "5-Amino (50mg)",
       "priceCents": 9999,
@@ -238,81 +236,82 @@
     },
     "cerebrolysin-60mg": {
       "listName": "Cerebrolysin (60mg)",
-      "priceCents": 15800,
+      "priceCents": 7999,
       "cogsCents": 5530,
-      "salePriceCents": 11400
+      "previousPriceCents": 15800
     },
     "cjc-1295-dac-5mg": {
       "listName": "CJC-1295 DAC (5mg)",
-      "priceCents": 12900,
+      "priceCents": 9999,
       "cogsCents": 4515,
-      "salePriceCents": 9300
+      "previousPriceCents": 12900
     },
     "epitalon-5mg": {
       "listName": "Epithalon (5mg / 10mg) - 5mg",
-      "priceCents": 7900,
+      "priceCents": 3999,
       "cogsCents": 2765,
-      "salePriceCents": 5700
+      "previousPriceCents": 7900
     },
     "hcg-5000iu": {
       "listName": "Hcg (5000iu)",
-      "priceCents": 12900,
+      "priceCents": 8999,
       "cogsCents": 4515,
-      "salePriceCents": 9300
+      "previousPriceCents": 12900
     },
     "humanin-10mg": {
       "listName": "Humanin (10mg)",
-      "priceCents": 20800,
+      "priceCents": 10999,
       "cogsCents": 7280,
-      "salePriceCents": 15000
+      "previousPriceCents": 20800
     },
     "ll-37-5mg": {
       "listName": "LL-37 (5mg / 10mg)-5mg",
-      "priceCents": 8200,
+      "priceCents": 4499,
       "cogsCents": 2870,
-      "salePriceCents": 5900
+      "previousPriceCents": 8200
     },
     "nad-100mg": {
       "listName": "NAD+ (100mg / 500mg)-100mg",
-      "priceCents": 9900,
+      "priceCents": 4999,
       "cogsCents": 3465,
-      "salePriceCents": 7100
+      "previousPriceCents": 9900
     },
     "selank-semax-blend-10mg": {
       "listName": "Selank & Semex Blend (10MG)",
-      "priceCents": 24900,
+      "priceCents": 12999,
       "cogsCents": 8715,
-      "salePriceCents": 17900
+      "previousPriceCents": 24900
     },
     "selank-5mg": {
       "listName": "Selank (5mg)",
-      "priceCents": 8900,
+      "priceCents": 4999,
       "cogsCents": 3115,
-      "salePriceCents": 6400
+      "previousPriceCents": 8900
     },
     "semax-5mg": {
       "listName": "Semex (5mg)",
-      "priceCents": 8900,
+      "priceCents": 4999,
       "cogsCents": 3115,
-      "salePriceCents": 6400
+      "previousPriceCents": 8900
     },
     "tesamorelin-5mg": {
       "listName": "Tesamorlin (5mg / 10mg)-5mg",
-      "priceCents": 13900,
+      "priceCents": 7499,
       "cogsCents": 4865,
-      "salePriceCents": 10000
+      "previousPriceCents": 13900
     },
     "thymosin-alpha-1-5mg": {
       "listName": "Thymosin Alpha -1 (5mg)",
-      "priceCents": 10800,
+      "priceCents": 7999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "evlv-2-5mg": {
       "listName": "Tirz (GLP-1 / GIP) (5mg / 10mg)-5mg",
-      "priceCents": 16900,
+      "priceCents": 8999,
       "cogsCents": 5915,
-      "salePriceCents": 12200
+      "previousPriceCents": 16900
     }
-  }
+  },
+  "pendingNewProducts": {}
 }
