@@ -1,11 +1,11 @@
 {
-  "_note": "EVLV public retail prices from WARRIOR PEPTIDE PRICE LIST 1 1Retail.csv (2026-11-25). priceCents = 'Retail' per vial (5x cost); retailCasePriceCents = 10-vial kit at full retail (10x vial, no pack discount). Products not listed keep their current price. Apply with npm run db:prices:evlv [-- --apply]. wholesaleCasePriceCents = Warrior 'Wholesale' tab kit price (10 vials, 3x cost), rounded up to a whole cent per vial where needed. Exception: BAC water stays at $9.99 per vial on the site (Nikola, Nov 25). 2026-12-09: every size also on the ION Peptides retail list set to ION's price (priceCents = ION vial, retailCasePriceCents = 10x); wholesale cases unchanged.",
+  "_note": "EVLV public retail prices from WARRIOR PEPTIDE PRICE LIST 1 1Retail.csv (2026-11-25). priceCents = 'Retail' per vial (5x cost); retailCasePriceCents = 10-vial kit at full retail (10x vial, no pack discount). Products not listed keep their current price. Apply with npm run db:prices:evlv [-- --apply]. wholesaleCasePriceCents = Warrior 'Wholesale' tab kit price (10 vials, 3x cost), rounded up to a whole cent per vial where needed. Exception: BAC water stays at $9.99 per vial on the site (Nikola, Nov 25). 2026-12-09: every size also on the ION Peptides retail list set to ION's price (priceCents = ION vial); retailCasePriceCents kept at the pre-ION value (Nikola, Dec 9: 10 packs stay as before); wholesale cases unchanged.",
   "source": "WARRIOR PEPTIDE PRICE LIST 1 1Retail.csv",
   "refreshedAt": "2026-12-09",
   "pricesBySlug": {
     "5-amino-1mq-50mg": {
       "priceCents": 11500,
-      "retailCasePriceCents": 115000,
+      "retailCasePriceCents": 37950,
       "wholesaleCasePriceCents": 22770
     },
     "5-amino-1mq-5mg": {
@@ -15,12 +15,12 @@
     },
     "aod-9604-10mg": {
       "priceCents": 6900,
-      "retailCasePriceCents": 69000,
+      "retailCasePriceCents": 67500,
       "wholesaleCasePriceCents": 40500
     },
     "aod-9604-5mg": {
       "priceCents": 4900,
-      "retailCasePriceCents": 49000,
+      "retailCasePriceCents": 37500,
       "wholesaleCasePriceCents": 22500
     },
     "bacteriostatic-water-10ml": {
@@ -30,17 +30,17 @@
     },
     "bpc-157-10mg": {
       "priceCents": 4800,
-      "retailCasePriceCents": 48000,
+      "retailCasePriceCents": 30000,
       "wholesaleCasePriceCents": 18000
     },
     "bpc-157-5mg": {
       "priceCents": 2900,
-      "retailCasePriceCents": 29000,
+      "retailCasePriceCents": 35000,
       "wholesaleCasePriceCents": 21000
     },
     "cagrilintide-10mg": {
       "priceCents": 9900,
-      "retailCasePriceCents": 99000,
+      "retailCasePriceCents": 60000,
       "wholesaleCasePriceCents": 36000
     },
     "cartalax-20mg": {
@@ -50,12 +50,12 @@
     },
     "cjc-ipa-blend-10mg": {
       "priceCents": 5900,
-      "retailCasePriceCents": 59000,
+      "retailCasePriceCents": 46000,
       "wholesaleCasePriceCents": 27600
     },
     "dsip-10mg": {
       "priceCents": 4500,
-      "retailCasePriceCents": 45000,
+      "retailCasePriceCents": 67500,
       "wholesaleCasePriceCents": 40500
     },
     "dsip-15mg": {
@@ -70,32 +70,32 @@
     },
     "epitalon-10mg": {
       "priceCents": 3500,
-      "retailCasePriceCents": 35000,
+      "retailCasePriceCents": 23000,
       "wholesaleCasePriceCents": 13800
     },
     "epitalon-50mg": {
       "priceCents": 11900,
-      "retailCasePriceCents": 119000,
+      "retailCasePriceCents": 112500,
       "wholesaleCasePriceCents": 67500
     },
     "evlv-1-10mg": {
       "priceCents": 5500,
-      "retailCasePriceCents": 55000,
+      "retailCasePriceCents": 17500,
       "wholesaleCasePriceCents": 10500
     },
     "evlv-1-30mg": {
       "priceCents": 9900,
-      "retailCasePriceCents": 99000,
+      "retailCasePriceCents": 35000,
       "wholesaleCasePriceCents": 21000
     },
     "evlv-1-5mg": {
       "priceCents": 3900,
-      "retailCasePriceCents": 39000,
+      "retailCasePriceCents": 12500,
       "wholesaleCasePriceCents": 7500
     },
     "evlv-2-10mg": {
       "priceCents": 4900,
-      "retailCasePriceCents": 49000,
+      "retailCasePriceCents": 15000,
       "wholesaleCasePriceCents": 9000
     },
     "evlv-2-15mg": {
@@ -105,47 +105,47 @@
     },
     "evlv-2-20mg": {
       "priceCents": 8500,
-      "retailCasePriceCents": 85000,
+      "retailCasePriceCents": 30000,
       "wholesaleCasePriceCents": 18000
     },
     "evlv-2-30mg": {
       "priceCents": 10850,
-      "retailCasePriceCents": 108500,
+      "retailCasePriceCents": 52500,
       "wholesaleCasePriceCents": 31500
     },
     "evlv-2-40mg": {
       "priceCents": 12900,
-      "retailCasePriceCents": 129000,
+      "retailCasePriceCents": 47500,
       "wholesaleCasePriceCents": 28500
     },
     "evlv-3-10mg": {
       "priceCents": 5850,
-      "retailCasePriceCents": 58500,
+      "retailCasePriceCents": 28000,
       "wholesaleCasePriceCents": 16800
     },
     "evlv-3-20mg": {
       "priceCents": 9995,
-      "retailCasePriceCents": 99950,
+      "retailCasePriceCents": 45000,
       "wholesaleCasePriceCents": 27000
     },
     "evlv-3-30mg": {
       "priceCents": 13900,
-      "retailCasePriceCents": 139000,
+      "retailCasePriceCents": 56000,
       "wholesaleCasePriceCents": 33600
     },
     "evlv-3-60mg": {
       "priceCents": 21900,
-      "retailCasePriceCents": 219000,
+      "retailCasePriceCents": 96000,
       "wholesaleCasePriceCents": 57600
     },
     "ghk-cu-100mg": {
       "priceCents": 4500,
-      "retailCasePriceCents": 45000,
+      "retailCasePriceCents": 12500,
       "wholesaleCasePriceCents": 7500
     },
     "ghk-cu-50mg": {
       "priceCents": 2900,
-      "retailCasePriceCents": 29000,
+      "retailCasePriceCents": 14500,
       "wholesaleCasePriceCents": 8700
     },
     "ghrp-6-10mg": {
@@ -155,12 +155,12 @@
     },
     "ghrp-6-5mg": {
       "priceCents": 2900,
-      "retailCasePriceCents": 29000,
+      "retailCasePriceCents": 15000,
       "wholesaleCasePriceCents": 9000
     },
     "glow-70mg": {
       "priceCents": 7900,
-      "retailCasePriceCents": 79000,
+      "retailCasePriceCents": 84000,
       "wholesaleCasePriceCents": 50400
     },
     "glutathione-1000mg": {
@@ -175,7 +175,7 @@
     },
     "glutathione-1500mg": {
       "priceCents": 5500,
-      "retailCasePriceCents": 55000,
+      "retailCasePriceCents": 51500,
       "wholesaleCasePriceCents": 30900
     },
     "glutathione-500mg": {
@@ -185,7 +185,7 @@
     },
     "glutathione-600mg": {
       "priceCents": 2900,
-      "retailCasePriceCents": 29000,
+      "retailCasePriceCents": 16250,
       "wholesaleCasePriceCents": 9750
     },
     "hexarelin-10mg": {
@@ -200,32 +200,32 @@
     },
     "igf-1-lr3-1mg": {
       "priceCents": 9000,
-      "retailCasePriceCents": 90000,
+      "retailCasePriceCents": 92500,
       "wholesaleCasePriceCents": 55500
     },
     "ipamorelin-10mg": {
       "priceCents": 4200,
-      "retailCasePriceCents": 42000,
+      "retailCasePriceCents": 27500,
       "wholesaleCasePriceCents": 16500
     },
     "ipamorelin-5mg": {
       "priceCents": 3500,
-      "retailCasePriceCents": 35000,
+      "retailCasePriceCents": 16380,
       "wholesaleCasePriceCents": 9830
     },
     "kisspeptin-10mg": {
       "priceCents": 3900,
-      "retailCasePriceCents": 39000,
+      "retailCasePriceCents": 38000,
       "wholesaleCasePriceCents": 22800
     },
     "klow-80mg": {
       "priceCents": 9900,
-      "retailCasePriceCents": 99000,
+      "retailCasePriceCents": 100000,
       "wholesaleCasePriceCents": 60000
     },
     "kpv-10mg": {
       "priceCents": 4900,
-      "retailCasePriceCents": 49000,
+      "retailCasePriceCents": 22500,
       "wholesaleCasePriceCents": 13500
     },
     "ll-37-10mg": {
@@ -235,17 +235,17 @@
     },
     "melanotan-i-10mg": {
       "priceCents": 3500,
-      "retailCasePriceCents": 35000,
+      "retailCasePriceCents": 25000,
       "wholesaleCasePriceCents": 15000
     },
     "melanotan-ii-10mg": {
       "priceCents": 3500,
-      "retailCasePriceCents": 35000,
+      "retailCasePriceCents": 22500,
       "wholesaleCasePriceCents": 13500
     },
     "mots-c-10mg": {
       "priceCents": 4200,
-      "retailCasePriceCents": 42000,
+      "retailCasePriceCents": 30000,
       "wholesaleCasePriceCents": 18000
     },
     "mots-c-20mg": {
@@ -255,12 +255,12 @@
     },
     "mots-c-40mg": {
       "priceCents": 11500,
-      "retailCasePriceCents": 115000,
+      "retailCasePriceCents": 102000,
       "wholesaleCasePriceCents": 61200
     },
     "nad-1000mg": {
       "priceCents": 8500,
-      "retailCasePriceCents": 85000,
+      "retailCasePriceCents": 27500,
       "wholesaleCasePriceCents": 16500
     },
     "nad-100mg": {
@@ -270,12 +270,12 @@
     },
     "nad-500mg": {
       "priceCents": 4400,
-      "retailCasePriceCents": 44000,
+      "retailCasePriceCents": 50000,
       "wholesaleCasePriceCents": 30000
     },
     "oxytocin-10mg": {
       "priceCents": 5900,
-      "retailCasePriceCents": 59000,
+      "retailCasePriceCents": 20000,
       "wholesaleCasePriceCents": 12000
     },
     "oxytocin-5mg": {
@@ -285,7 +285,7 @@
     },
     "pinealon-10mg": {
       "priceCents": 4500,
-      "retailCasePriceCents": 45000,
+      "retailCasePriceCents": 57500,
       "wholesaleCasePriceCents": 34500
     },
     "pinealon-20mg": {
@@ -295,27 +295,27 @@
     },
     "pt-141-10mg": {
       "priceCents": 3700,
-      "retailCasePriceCents": 37000,
+      "retailCasePriceCents": 29500,
       "wholesaleCasePriceCents": 17700
     },
     "selank-10mg": {
       "priceCents": 3465,
-      "retailCasePriceCents": 34650,
+      "retailCasePriceCents": 30000,
       "wholesaleCasePriceCents": 18000
     },
     "semax-10mg": {
       "priceCents": 3290,
-      "retailCasePriceCents": 32900,
+      "retailCasePriceCents": 30000,
       "wholesaleCasePriceCents": 18000
     },
     "sermorelin-10mg": {
       "priceCents": 6500,
-      "retailCasePriceCents": 65000,
+      "retailCasePriceCents": 40000,
       "wholesaleCasePriceCents": 24000
     },
     "sermorelin-5mg": {
       "priceCents": 3900,
-      "retailCasePriceCents": 39000,
+      "retailCasePriceCents": 30000,
       "wholesaleCasePriceCents": 18000
     },
     "slu-pp-332-10mg": {
@@ -325,32 +325,32 @@
     },
     "snap-8-10mg": {
       "priceCents": 3900,
-      "retailCasePriceCents": 39000,
+      "retailCasePriceCents": 20000,
       "wholesaleCasePriceCents": 12000
     },
     "ss-31-10mg": {
       "priceCents": 4500,
-      "retailCasePriceCents": 45000,
+      "retailCasePriceCents": 43750,
       "wholesaleCasePriceCents": 26250
     },
     "ss-31-50mg": {
       "priceCents": 13900,
-      "retailCasePriceCents": 139000,
+      "retailCasePriceCents": 70000,
       "wholesaleCasePriceCents": 42000
     },
     "tb-500-10mg": {
       "priceCents": 4900,
-      "retailCasePriceCents": 49000,
+      "retailCasePriceCents": 64000,
       "wholesaleCasePriceCents": 38400
     },
     "tesamorelin-10mg": {
       "priceCents": 6995,
-      "retailCasePriceCents": 69950,
+      "retailCasePriceCents": 66000,
       "wholesaleCasePriceCents": 39600
     },
     "tesamorelin-20mg": {
       "priceCents": 10900,
-      "retailCasePriceCents": 109000,
+      "retailCasePriceCents": 104000,
       "wholesaleCasePriceCents": 62400
     },
     "tesamorelin-ipamorelin-15mg": {
@@ -360,12 +360,12 @@
     },
     "thymosin-alpha-1-10mg": {
       "priceCents": 6500,
-      "retailCasePriceCents": 65000,
+      "retailCasePriceCents": 52500,
       "wholesaleCasePriceCents": 31500
     },
     "vip-10mg": {
       "priceCents": 7900,
-      "retailCasePriceCents": 79000,
+      "retailCasePriceCents": 52500,
       "wholesaleCasePriceCents": 31500
     },
     "wolverine-10mg": {
@@ -375,7 +375,7 @@
     },
     "wolverine-20mg": {
       "priceCents": 7900,
-      "retailCasePriceCents": 79000,
+      "retailCasePriceCents": 42500,
       "wholesaleCasePriceCents": 25500
     }
   }
