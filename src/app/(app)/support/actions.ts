@@ -104,3 +104,46 @@ export async function setConversationStatus(conversationId: string, status: "OPE
   revalidatePath(`/support/${conversationId}`);
   revalidatePath("/support");
 }
+
+// Hard delete of one message. Only staff in the owning org can do this.
+// Live chat widgets poll /api/chat/messages, so the message also disappears
+// for the visitor. WhatsApp/email copies already sent are not recalled.
+export async function deleteMessage(messageId: string) {
+  const { organization } = await requireOrg();
+
+  const message = await prisma.message.findFirst({
+    where: { id: messageId, conversation: { organizationId: organization.id } },
+    select: { id: true, conversationId: true },
+  });
+  if (!message) throw new Error("Message not found");
+
+  await prisma.message.delete({ where: { id: message.id } });
+
+  // Keep the inbox ordering honest: lastMessageAt follows the newest remaining message.
+  const latest = await prisma.message.findFirst({
+    where: { conversationId: message.conversationId },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  if (latest) {
+    await prisma.conversation.update({
+      where: { id: message.conversationId },
+      data: { lastMessageAt: latest.createdAt },
+    });
+  }
+
+  revalidatePath(`/support/${message.conversationId}`);
+  revalidatePath("/support");
+}
+
+// Hard delete of a whole conversation (messages cascade). Used for spam threads.
+export async function deleteConversation(conversationId: string) {
+  const { organization } = await requireOrg();
+
+  const { count } = await prisma.conversation.deleteMany({
+    where: { id: conversationId, organizationId: organization.id },
+  });
+  if (count === 0) throw new Error("Conversation not found");
+
+  revalidatePath("/support");
+}

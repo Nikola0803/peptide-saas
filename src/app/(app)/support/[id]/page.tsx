@@ -8,6 +8,7 @@ import { dateTime } from "@/lib/format";
 import { setConversationStatus } from "../actions";
 import { LiveChatRefresher } from "@/components/LiveChatRefresher";
 import { ReplyForm } from "@/components/ReplyForm";
+import { SupportDeleteButton } from "@/components/SupportDeleteButton";
 
 export default async function ConversationPage({ params }: { params: { id: string } }) {
   const { organization } = await requireOrg();
@@ -37,6 +38,7 @@ export default async function ConversationPage({ params }: { params: { id: strin
                 Mark {conversation.status === "OPEN" ? "closed" : "open"}
               </button>
             </form>
+            <SupportDeleteButton kind="conversation" id={conversation.id} />
             <Link href="/support" className="text-sm border border-background-300 rounded-md px-3 py-1.5 text-foreground-700 hover:bg-background-100">
               Back
             </Link>
@@ -68,9 +70,12 @@ export default async function ConversationPage({ params }: { params: { id: strin
                 )}
               >
                 <p className="whitespace-pre-wrap">{m.body}</p>
-                <p className={clsx("text-[10px] mt-1", m.direction === "OUTBOUND" ? "text-primary-100" : "text-foreground-500")}>
-                  {dateTime(m.createdAt)}
-                </p>
+                <div className="mt-1 flex items-center justify-between gap-3">
+                  <p className={clsx("text-[10px]", m.direction === "OUTBOUND" ? "text-primary-100" : "text-foreground-500")}>
+                    {dateTime(m.createdAt)}
+                  </p>
+                  <SupportDeleteButton kind="message" id={m.id} tone={m.direction === "OUTBOUND" ? "dark" : "light"} />
+                </div>
               </div>
             </div>
           ))}
