@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { pushNotifyContactForm } from "@/lib/push-notify";
 import { sendTemplate } from "@/lib/email";
+import { isProtectedBrand, requestIp, verifyTurnstileToken } from "@/lib/form-spam-guard";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -34,6 +35,22 @@ export async function POST(req: NextRequest) {
 
     const { brand } = trackingConfig;
     const { organization } = brand;
+
+    // Spam guard for protected storefront brands: the chat widget sends a
+    // hidden honeypot (`hp`), how long the form was open (`elapsedMs`) and a
+    // Cloudflare Turnstile token, checked here because the browser calls
+    // this endpoint directly.
+    if (isProtectedBrand(brand)) {
+      const honeypot = typeof body.hp === "string" && body.hp.trim() !== "";
+      const tooFast = typeof body.elapsedMs === "number" && body.elapsedMs < 2_000;
+      if (honeypot || tooFast || !(await verifyTurnstileToken(body.turnstileToken, requestIp(req)))) {
+        console.warn("[chat/start] rejected spam for protected brand", brand.slug, { honeypot, tooFast });
+        return NextResponse.json(
+          { error: "We couldn't verify your browser. Please refresh the page and try again." },
+          { status: 403, headers: CORS },
+        );
+      }
+    }
     const chatToken = randomBytes(32).toString("hex");
 
     const conversation = await prisma.conversation.create({

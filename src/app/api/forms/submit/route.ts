@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pushNotifyContactForm } from "@/lib/push-notify";
 import { sendTemplate, escapeHtml } from "@/lib/email";
+import { isProtectedBrand } from "@/lib/form-spam-guard";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -18,15 +19,6 @@ const CORS_HEADERS = {
 // storefront's server-side /api/contact proxy knows (it runs the honeypot
 // and Cloudflare Turnstile checks first). Brands not listed (e.g. WordPress
 // sites using the connector plugin) behave exactly as before.
-function protectedBrands(): Set<string> {
-  return new Set(
-    (process.env.FORMS_PROTECTED_BRANDS || "")
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
-
 function hasValidSecret(req: NextRequest): boolean {
   const expected = process.env.FORMS_SUBMIT_SECRET || "";
   const given = req.headers.get("x-forms-secret") || "";
@@ -61,11 +53,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unknown key" }, { status: 404, headers: CORS_HEADERS });
   }
 
-  const guarded = protectedBrands();
-  if (
-    (guarded.has(config.brand.slug.toLowerCase()) || guarded.has(config.brandId.toLowerCase())) &&
-    !hasValidSecret(req)
-  ) {
+  if (isProtectedBrand(config.brand) && !hasValidSecret(req)) {
     console.warn("[forms/submit] rejected direct submission for protected brand", config.brand.slug);
     return NextResponse.json({ error: "Forbidden" }, { status: 403, headers: CORS_HEADERS });
   }
