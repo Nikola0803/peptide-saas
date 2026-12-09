@@ -1,228 +1,240 @@
 {
-  "_readme": "EVLV Australia (CRM brand evlv-au) prices in AUD cents, from Nikola's Peptide Centre combined price list (26 Nov 2026). priceCents = website price per vial; cogsCents = Peptide Centre wholesale A$ (35% of website) = our cost per vial; salePriceCents = sale-file price (charged only with --sale). No fixed 10-pack price: 3/5/10 vials get the standard 3%/7%/10% quantity discount. Applied by: npm run db:prices:evlv-au [-- --apply] [-- --sale]. Slugs in pendingNewProducts have no CRM product yet.",
+  "_readme": "EVLV Australia (CRM brand evlv-au) prices in AUD cents. Dec 9 2026 (Nikola): priceCents matched to Peptides Express (peptidesexpress.com.au) to build market share, except TB-500 10mg (A$120) and Tirzepatide 10mg (A$149), kept above PE because PE is close to our cost; sizes PE doesn't sell are priced in proportion. previousPriceCents = the Nov 26 Peptide Centre price, for reference only. cogsCents = our cost per vial (Peptide Centre wholesale, 35% of the old website price), unchanged. The old Peptide Centre sale prices were removed (--sale now charges priceCents). No fixed 10-pack price: 3/5/10 vials get the standard 3%/7%/10% quantity discount. Applying also clears every evlv-au Deal of the Day (Christmas drop), because the drop prices were set from the old, higher prices. Applied by: npm run db:prices:evlv-au [-- --apply]. Slugs in pendingNewProducts have no CRM product yet.",
   "currency": "AUD",
   "audPerUsd": 1.3889,
   "pricesBySlug": {
     "aod-9604-5mg": {
       "listName": "AOD 9604 (5mg)",
-      "priceCents": 10800,
+      "priceCents": 4999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "bacteriostatic-water-10ml": {
       "listName": "Bacteriostatic Water (10ml)",
-      "priceCents": 2900,
+      "priceCents": 2499,
       "cogsCents": 1015,
-      "salePriceCents": 2100
+      "previousPriceCents": 2900
     },
     "wolverine-10mg": {
       "listName": "BPC-157 & TB-500 Blend (10mg)",
-      "priceCents": 19900,
+      "priceCents": 13999,
       "cogsCents": 6965,
-      "salePriceCents": 14300
+      "previousPriceCents": 19900
     },
     "bpc-157-10mg": {
       "listName": "BPC-157 (5mg / 10mg) - 10mg",
-      "priceCents": 19900,
-      "cogsCents": 6965
+      "priceCents": 9999,
+      "cogsCents": 6965,
+      "previousPriceCents": 19900
     },
     "bpc-157-5mg": {
       "listName": "BPC-157 (5mg / 10mg) - 5mg",
-      "priceCents": 10800,
+      "priceCents": 5999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "glow-70mg": {
       "listName": "BPC-157, TB-500, GHK-Cu (70mg GLOW Blend)",
-      "priceCents": 34900,
+      "priceCents": 15999,
       "cogsCents": 12215,
-      "salePriceCents": 25100
+      "previousPriceCents": 34900
     },
     "klow-80mg": {
       "listName": "BPC-157, TB-500, GHK-Cu (80mg KLOW Blend)",
-      "priceCents": 39900,
+      "priceCents": 17999,
       "cogsCents": 13965,
-      "salePriceCents": 28700
+      "previousPriceCents": 39900
     },
     "cjc-ipa-blend-10mg": {
       "listName": "CJC-1295 & Ipamorelin Blend (10mg)",
-      "priceCents": 24900,
+      "priceCents": 13999,
       "cogsCents": 8715,
-      "salePriceCents": 17900
+      "previousPriceCents": 24900
     },
     "cjc-1295-no-dac-5mg": {
       "listName": "CJC-1295 NO DAC (5mg)",
-      "priceCents": 10800,
+      "priceCents": 6999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "dsip-10mg": {
       "listName": "DSIP (10mg)",
-      "priceCents": 14900,
+      "priceCents": 8999,
       "cogsCents": 5215,
-      "salePriceCents": 10700
+      "previousPriceCents": 14900
     },
     "epitalon-10mg": {
       "listName": "Epithalon (5mg / 10mg) - 10mg",
-      "priceCents": 14900,
-      "cogsCents": 5215
+      "priceCents": 6999,
+      "cogsCents": 5215,
+      "previousPriceCents": 14900
     },
     "ghk-cu-50mg": {
       "listName": "GHK-CU (50mg)",
-      "priceCents": 14900,
+      "priceCents": 7999,
       "cogsCents": 5215,
-      "salePriceCents": 10700
+      "previousPriceCents": 14900
     },
     "glutathione-1500mg": {
       "listName": "Glutathione (1500mg)",
-      "priceCents": 15800,
+      "priceCents": 9999,
       "cogsCents": 5530,
-      "salePriceCents": 11400
+      "previousPriceCents": 15800
     },
     "igf-1-lr3-1mg": {
       "listName": "IGF-1 LR3 Receptor Grade (1mg)",
-      "priceCents": 19900,
+      "priceCents": 13999,
       "cogsCents": 6965,
-      "salePriceCents": 14300
+      "previousPriceCents": 19900
     },
     "ipamorelin-5mg": {
       "listName": "Ipamorelin (5mg)",
-      "priceCents": 10800,
+      "priceCents": 4999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "kisspeptin-10mg": {
       "listName": "Kisspeptin (10mg)",
-      "priceCents": 19900,
+      "priceCents": 9999,
       "cogsCents": 6965,
-      "salePriceCents": 14300
+      "previousPriceCents": 19900
     },
     "kpv-10mg": {
       "listName": "KPV (10mg)",
-      "priceCents": 12900,
+      "priceCents": 6999,
       "cogsCents": 4515,
-      "salePriceCents": 9300
+      "previousPriceCents": 12900
     },
     "mots-c-10mg": {
       "listName": "Mots C (10mg)",
-      "priceCents": 15800,
+      "priceCents": 7999,
       "cogsCents": 5530,
-      "salePriceCents": 11400
+      "previousPriceCents": 15800
     },
     "melanotan-ii-10mg": {
       "listName": "MT-2 (10mg)",
-      "priceCents": 10800,
+      "priceCents": 7999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "nad-500mg": {
       "listName": "NAD+ (100mg / 500mg)-500mg",
-      "priceCents": 24900,
-      "cogsCents": 8715
+      "priceCents": 11999,
+      "cogsCents": 8715,
+      "previousPriceCents": 24900
     },
     "oxytocin-2mg": {
       "listName": "Oxytocin (2mg)",
       "priceCents": 7900,
       "cogsCents": 2765,
-      "salePriceCents": 5700
+      "previousPriceCents": 7900
     },
     "pinealon-2mg": {
       "listName": "Pinealon",
-      "priceCents": 12900,
+      "priceCents": 5999,
       "cogsCents": 4515,
-      "salePriceCents": 9300,
-      "note": "size not given in list; confirm"
+      "note": "size not given in list; confirm",
+      "previousPriceCents": 12900
     },
     "pt-141-10mg": {
       "listName": "PT-141 (10mg)",
-      "priceCents": 10800,
+      "priceCents": 5999,
       "cogsCents": 3780,
-      "salePriceCents": 7800
+      "previousPriceCents": 10800
     },
     "evlv-3-10mg": {
       "listName": "Reta (GLP-1 / GIP) (10mg)",
-      "priceCents": 24900,
+      "priceCents": 14999,
       "cogsCents": 8715,
-      "salePriceCents": 17900
+      "previousPriceCents": 24900
     },
     "selank-10mg": {
       "listName": "Selank (10mg)",
-      "priceCents": 15800,
-      "cogsCents": 5530
+      "priceCents": 7999,
+      "cogsCents": 5530,
+      "previousPriceCents": 15800
     },
     "evlv-1-10mg": {
       "listName": "Sema (GLP-1) (5mg / 10mg)-10mg",
-      "priceCents": 24900,
-      "cogsCents": 8715
+      "priceCents": 14999,
+      "cogsCents": 8715,
+      "previousPriceCents": 24900
     },
     "evlv-1-5mg": {
       "listName": "Sema (GLP-1) (5mg / 10mg)-5mg",
-      "priceCents": 15800,
+      "priceCents": 9999,
       "cogsCents": 5530,
-      "salePriceCents": 11400
+      "previousPriceCents": 15800
     },
     "semax-10mg": {
       "listName": "Semex (10mg)",
-      "priceCents": 15800,
-      "cogsCents": 5530
+      "priceCents": 7999,
+      "cogsCents": 5530,
+      "previousPriceCents": 15800
     },
     "sermorelin-10mg": {
       "listName": "Sermo (10mg)",
-      "priceCents": 16900,
-      "cogsCents": 5915
+      "priceCents": 10999,
+      "cogsCents": 5915,
+      "previousPriceCents": 16900
     },
     "sermorelin-5mg": {
       "listName": "Sermo (5mg)",
-      "priceCents": 10400,
+      "priceCents": 6999,
       "cogsCents": 3640,
-      "salePriceCents": 7500
+      "previousPriceCents": 10400
     },
     "ss-31-10mg": {
       "listName": "SS-31",
-      "priceCents": 12900,
+      "priceCents": 5999,
       "cogsCents": 4515,
-      "salePriceCents": 9300,
-      "note": "size not given in list; confirm"
+      "note": "size not given in list; confirm",
+      "previousPriceCents": 12900
     },
     "tb-500-10mg": {
       "listName": "TB-500 (Thymosin Beta 4) (5mg / 10mg)-10mg",
-      "priceCents": 18900,
-      "cogsCents": 6615
+      "priceCents": 12000,
+      "cogsCents": 6615,
+      "previousPriceCents": 18900
     },
     "tb-500-5mg": {
       "listName": "TB-500 (Thymosin Beta 4) (5mg / 10mg)-5mg",
-      "priceCents": 9900,
+      "priceCents": 4999,
       "cogsCents": 3465,
-      "salePriceCents": 7100
+      "previousPriceCents": 9900
     },
     "tesamorelin-ipamorelin-15mg": {
       "listName": "Tesamorlin & Ipamorelin Blend (16mg)",
-      "priceCents": 22100,
+      "priceCents": 15999,
       "cogsCents": 7735,
-      "salePriceCents": 15900,
-      "note": "size not given in list; confirm"
+      "note": "size not given in list; confirm",
+      "previousPriceCents": 22100
     },
     "tesamorelin-10mg": {
       "listName": "Tesamorlin (5mg / 10mg)-10mg",
-      "priceCents": 22900,
-      "cogsCents": 8015
+      "priceCents": 11999,
+      "cogsCents": 8015,
+      "previousPriceCents": 22900
     },
     "thymosin-alpha-1-10mg": {
       "listName": "Thymosin Alpha (5mg / 10mg)-10mg",
-      "priceCents": 19900,
-      "cogsCents": 6965
+      "priceCents": 9999,
+      "cogsCents": 6965,
+      "previousPriceCents": 19900
     },
     "evlv-2-10mg": {
       "listName": "Tirz (GLP-1 / GIP) (5mg / 10mg)-10mg",
-      "priceCents": 29900,
-      "cogsCents": 10465
+      "priceCents": 14900,
+      "cogsCents": 10465,
+      "previousPriceCents": 29900
     }
   },
   "pendingNewProducts": {
     "5-amino-1mq-50mg": {
       "listName": "5-Amino (50mg)",
-      "priceCents": 13900,
-      "cogsCents": 4865
+      "priceCents": 9999,
+      "cogsCents": 4865,
+      "previousPriceCents": 13900
     },
     "cerebrolysin-60mg": {
       "listName": "Cerebrolysin (60mg)",
