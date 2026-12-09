@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { sendTemplate } from "@/lib/email";
+import { sendAffiliateWelcome } from "@/lib/affiliate-welcome";
 import { getBaseUrl } from "@/lib/base-url";
 
 // One-tap approval for new partner applications. The owner gets a push
@@ -69,10 +69,6 @@ export async function approvePendingAffiliate(affiliateId: string, organizationI
     where: { id: affiliate.id },
     data: { status: "APPROVED" },
   });
-  if (updated.email) {
-    sendTemplate(updated.organizationId, "affiliate_approved", updated.email, { affiliateName: updated.name }).catch((err) =>
-      console.error("Affiliate approval email failed", err)
-    );
-  }
+  sendAffiliateWelcome(updated).catch((err) => console.error("Affiliate approval email failed", err));
   return { affiliate: updated, changed: true };
 }

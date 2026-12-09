@@ -8,6 +8,7 @@ import { slugify } from "@/lib/slugify";
 import { sendTemplate } from "@/lib/email";
 import { AFFILIATE_CODE_RE, normalizeAffiliateCode } from "@/lib/affiliate-program";
 import { createId } from "@/lib/id";
+import { sendAffiliateWelcome } from "@/lib/affiliate-welcome";
 import { getActiveBrand } from "@/lib/active-brand";
 import { linkAffiliateLogin, prepareAffiliateLoginDetails, sendAffiliateLoginDetails, type AffiliateLoginDetails } from "@/lib/affiliate-login";
 
@@ -224,11 +225,7 @@ export async function approveAffiliate(affiliateId: string) {
     where: { id: affiliateId, organizationId: organization.id },
     data: { status: "APPROVED" },
   });
-  if (affiliate.email) {
-    sendTemplate(organization.id, "affiliate_approved", affiliate.email, { affiliateName: affiliate.name }).catch((err) =>
-      console.error("Affiliate approval email failed", err)
-    );
-  }
+  sendAffiliateWelcome(affiliate).catch((err) => console.error("Affiliate approval email failed", err));
   revalidatePath("/affiliates");
   revalidatePath(`/affiliates/${affiliateId}`);
 }
