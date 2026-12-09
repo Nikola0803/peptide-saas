@@ -25,6 +25,7 @@
     "test:bogo": "tsx scripts/test-bogo.ts && tsx scripts/test-b2g1.ts && tsx scripts/test-au-stockup.ts",
     "test:drops": "tsx scripts/test-christmas-drops.ts",
     "test:santa": "tsx scripts/test-santa-gift.ts",
+    "test:au-welcome": "tsx scripts/test-au-welcome.ts",
     "admin:provision-warrior": "tsx scripts/provision-warrior-admin.ts",
     "db:seed:zoonetics": "tsx prisma/seed-zoonetics.ts",
     "db:studio": "prisma studio",

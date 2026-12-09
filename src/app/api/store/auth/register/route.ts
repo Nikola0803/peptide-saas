@@ -6,6 +6,7 @@ import { hashPassword, signCustomerToken } from "@/lib/customer-auth";
 import { sendTemplate } from "@/lib/email";
 import { ensureJoin25Coupon, ensureWelcomeCoupon, JOIN25_PERCENT } from "@/lib/welcome-coupon";
 import { attachReferralAtRegistration, ensureReferralCode } from "@/lib/customer-referral";
+import { getStorefrontUrl } from "@/lib/storefront-url";
 
 const bodySchema = z.object({
   email: z.string().email(),
@@ -88,7 +89,8 @@ export async function POST(req: NextRequest) {
     customerName: contact.name || email,
     couponCode,
     welcomeDiscountPercent: String(welcomeDiscountPercent),
-    referralLink: `https://www.evlvpeptides.com/?ref=${encodeURIComponent(referralCode)}`,
+    // Each market's own site (an AU sign-up gets an evlvpeptides.com.au link).
+    referralLink: getStorefrontUrl(store.brandDomain, `/?ref=${encodeURIComponent(referralCode)}`),
   }, { brandId: store.brandId }).catch((err) => console.error("Welcome email failed", err));
 
   const token = signCustomerToken({

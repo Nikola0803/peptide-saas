@@ -28,6 +28,7 @@ import {
 import { affiliateDiscountCents } from "@/lib/affiliate-program";
 import { JOIN25_PREFIX, JOIN25_PERCENT } from "@/lib/welcome-coupon";
 import { evaluateHalloweenBogo, evlvHalloweenPromotionOptions, HALLOWEEN_BOGO_PROMOTION_ID } from "@/lib/halloween-bogo-promotion";
+import { couponMarginFloorPercent } from "@/lib/au-welcome-offer";
 import { evaluateKitTiers, isKitLine, KIT_TIER_PROMOTION_CODE, KIT_TIER_PROMOTION_ID, KIT_TIER_PROMOTION_LABEL, type KitTierItem } from "@/lib/kit-tier-promotion";
 
 const bodySchema = z.object({
@@ -412,7 +413,9 @@ export async function POST(req: NextRequest) {
   }
 
   const maximumDiscountPercent = wholesale?.status === "APPROVED" ? 40 : 30;
-  const evaluation = evaluateCoupons(coupons, couponCartItems, org?.minMarginPercent ?? 30, maximumDiscountPercent);
+  // AU welcome 10% keeps its full value at the new AU prices (au-welcome-offer.ts).
+  const marginFloor = couponMarginFloorPercent(brand, coupons.map((c) => c.code), org?.minMarginPercent ?? 30);
+  const evaluation = evaluateCoupons(coupons, couponCartItems, marginFloor, maximumDiscountPercent);
 
   return NextResponse.json({
     valid: evaluation.discountCents > 0 || visibleErrors.length === 0,

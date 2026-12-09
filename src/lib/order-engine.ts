@@ -29,6 +29,7 @@ import { splitFreeBacGift, FREE_BAC_GIFT_PROMOTION_CODE } from "@/lib/free-bac-g
 import { splitSantaGift, santaGiftMinCents, SantaGiftError, SANTA_GIFT_PROMOTION_CODE } from "@/lib/santa-gift";
 import { dealDayString } from "@/lib/deal-day";
 import { auDropSkipsMultiBuy } from "@/lib/au-stockup-offer";
+import { couponMarginFloorPercent } from "@/lib/au-welcome-offer";
 
 // "YYYY-MM-DD" in UTC -- the calendar day used to decide whether a
 // StoreMapping's Deal of the Day is currently active and to bucket
@@ -582,7 +583,9 @@ export async function runCheckout(
       const maximumDiscountPercent = wholesale?.status === "APPROVED" ? 40 : 30;
       const { coupons } = await resolveCoupons(organizationId, requestedCodes, grossCentsTotal, contact.id);
       if (coupons.length > 0) {
-        const evaluation = evaluateCoupons(coupons, couponCartItems, org?.minMarginPercent ?? 30, maximumDiscountPercent);
+        // AU welcome 10% keeps its full value at the new AU prices (au-welcome-offer.ts).
+        const marginFloor = couponMarginFloorPercent(brand, coupons.map((c) => c.code), org?.minMarginPercent ?? 30);
+        const evaluation = evaluateCoupons(coupons, couponCartItems, marginFloor, maximumDiscountPercent);
         discountCents = evaluation.discountCents;
         couponId = evaluation.appliedCoupons[0]?.id;
         appliedCouponCodes = evaluation.appliedCoupons.map((c) => c.code).join(",") || undefined;
