@@ -16,11 +16,12 @@ import { AUD_PER_USD } from "../src/lib/store-currency";
 // the CRM product with that slug's SKU from evlv-catalog.json. If the CRM has
 // no product with that SKU at all, the product is created from the catalog
 // entry (cost = the AU cost in USD, stock 0: AU inventory is not gated). The
-// US store's mappings are never touched.
+// US store's mappings are never touched. Every evlv-au Deal of the Day
+// (Christmas drop) is cleared too, see the note near the end of main().
 //
 //   npm run db:prices:evlv-au                     -> dry run, prints changes
 //   npm run db:prices:evlv-au -- --apply          -> writes them
-//   npm run db:prices:evlv-au -- --sale [--apply] -> charge the sale prices
+//   npm run db:prices:evlv-au -- --sale [--apply] -> charge salePriceCents where set (none since Dec 9)
 
 type Price = {
   listName: string;
@@ -141,7 +142,22 @@ async function main() {
     if (apply) await prisma.storeMapping.update({ where: { id: m.id }, data: { active: false } });
   }
 
-  console.log(`\n${created} added, ${updated} updated, ${remove.length} hidden, ${same} already correct.`);
+  // Dec 9 2026 price match: the AU Christmas drop prices (Deal of the Day,
+  // dealPriceCents) were set from the old, higher prices, so on its day a
+  // drop would now charge MORE than the normal price. Clear every AU deal; the
+  // new everyday prices are below all of them anyway.
+  const deals = auMappings.filter((m) => m.dealDate != null || m.dealPriceCents != null);
+  for (const m of deals) {
+    console.log(`${apply ? "END DROP" : "would end drop"}  ${String(m.slug).padEnd(30)} ${m.dealDate ?? "-"} at ${aud(m.dealPriceCents)}`);
+  }
+  if (apply && deals.length) {
+    await prisma.storeMapping.updateMany({
+      where: { brandId: auBrand.id, OR: [{ dealDate: { not: null } }, { dealPriceCents: { not: null } }] },
+      data: { dealDate: null, dealPriceCents: null },
+    });
+  }
+
+  console.log(`\n${created} added, ${updated} updated, ${remove.length} hidden, ${deals.length} drops ended, ${same} already correct.`);
   if (noProduct.length) console.log(`No CRM product and no catalog entry for these slugs, not added: ${noProduct.join(", ")}`);
   const pending = Object.keys(doc.pendingNewProducts);
   if (pending.length) console.log(`Waiting for a CRM product (pendingNewProducts): ${pending.join(", ")}`);

@@ -8,6 +8,14 @@ import { auDropSkipsMultiBuy, auStockupOfferLive } from "../src/lib/au-stockup-o
 const au = { slug: "evlv-au", domain: "evlvpeptides.com.au" };
 const now = new Date("2026-12-05T00:00:00Z").getTime();
 
+// Off by default since the Dec 9 Peptides Express price match.
+delete process.env.AU_STOCKUP_ENABLED;
+assert.equal(auStockupOfferLive(au, now), false);
+assert.equal(evlvHalloweenPromotionOptions({ active: false, brandDomain: "evlvpeptides.com.au" }).mode, "off");
+assert.equal(freeBacGiftIsLive(now, au), false);
+console.log("ok - AU offer off by default");
+process.env.AU_STOCKUP_ENABLED = "1";
+
 // AU callers pass active:false (brandAllowsSitewideEvents) — B2G1 still on.
 const opts = evlvHalloweenPromotionOptions({ active: false, brandDomain: "www.evlvpeptides.com.au" });
 assert.equal(opts.mode, "b2g1");

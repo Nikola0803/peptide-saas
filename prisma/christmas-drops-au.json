@@ -1,4 +1,5 @@
 {
+  "_ended": "Dec 9 2026: AU drops ENDED with the Peptides Express price match (npm run db:prices:evlv-au -- --apply clears them). 25% off the new prices would sell KLOW, GLOW and SS-31 below cost. Do not re-apply this plan.",
   "_note": "EVLV Australia Christmas drops, Dec 8-16 (Nikola, Dec 8: 9 days, a named compound every day, shown up front on the calendar). Dec 8-10 keep the drops already live/scheduled. Same rules as the US plan: one product per day, day = midnight to midnight US Eastern (4 PM AEDT), percentOff off the normal AU single-vial price. Drop vials are left out of Buy 2 Get 1 (au-stockup-offer.ts). Run: npm run db:drops:christmas -- --plan=au (dry run), then add --apply.",
   "brand": "evlv-au",
   "days": [

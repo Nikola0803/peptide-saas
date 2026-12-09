@@ -7,6 +7,10 @@
 //     with another paid product (free-bac-gift.ts).
 // Open-ended: runs from AU_STOCKUP_STARTS_AT until switched off.
 // Kill switch: AU_STOCKUP_DISABLED=1 (B2G1 + welcome kit both off).
+// Dec 9 2026: OFF by default. AU prices now match Peptides Express, which is
+// close to our cost, so a free third vial (and a free BAC water) would sell at
+// a loss. AU_STOCKUP_ENABLED=1 turns it back on (set the site's
+// NEXT_PUBLIC_AU_STOCKUP_ENABLED=1 too).
 // Must match evlv-site src/lib/au-stockup-offer.ts.
 
 export const AU_STOCKUP_STARTS_AT = new Date("2026-12-03T00:00:00.000Z");
@@ -22,6 +26,7 @@ export function isEvlvAuBrand(brand: OfferBrand): boolean {
 
 export function auStockupOfferLive(brand: OfferBrand, now = Date.now()): boolean {
   if (process.env.AU_STOCKUP_DISABLED === "1") return false;
+  if (process.env.AU_STOCKUP_ENABLED !== "1") return false;
   return isEvlvAuBrand(brand) && now >= AU_STOCKUP_STARTS_AT.getTime();
 }
 
