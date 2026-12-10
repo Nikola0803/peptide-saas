@@ -38,6 +38,7 @@ export async function updateBrandProfile(formData: FormData) {
       logoUrl: str(formData, "logoUrl"),
       supportEmail: str(formData, "supportEmail"),
       senderName: str(formData, "senderName"),
+      emailFrom: str(formData, "emailFrom"),
       emailAccentColor: str(formData, "emailAccentColor"),
       businessAddress: str(formData, "businessAddress"),
     },

@@ -22,13 +22,14 @@ export function emailConfigured(): boolean {
 // but the newsletter sender needs a real per-recipient success count.
 export type EmailAttachment = { filename: string; content: Buffer };
 
-export async function sendEmail(to: string, subject: string, html: string, options?: { replyTo?: string; attachments?: EmailAttachment[] }): Promise<boolean> {
-  if (!resend || !process.env.EMAIL_FROM) {
-    console.warn(`[email] Not configured (RESEND_API_KEY/EMAIL_FROM missing) — skipped "${subject}" to ${to}`);
+export async function sendEmail(to: string, subject: string, html: string, options?: { from?: string; replyTo?: string; attachments?: EmailAttachment[] }): Promise<boolean> {
+  const from = options?.from || process.env.EMAIL_FROM;
+  if (!resend || !from) {
+    console.warn(`[email] Not configured (RESEND_API_KEY or sender missing) — skipped "${subject}" to ${to}`);
     return false;
   }
   const payload: { from: string; to: string; subject: string; html: string; replyTo?: string; attachments?: EmailAttachment[] } = {
-    from: process.env.EMAIL_FROM,
+    from,
     to,
     subject,
     html,
@@ -932,9 +933,53 @@ export async function sendTemplate(organizationId: string, key: string, to: stri
       .replace(/rgba\(14,17,19,0\.10\)/g, "rgba(17,35,59,0.10)");
   }
 
+  if (brand?.slug === "warrior") {
+    html = applyWarriorEmailBranding(html);
+  }
+
   const unsubscribeUrl = await buildUnsubscribeUrl(organizationId, to, options?.brandId);
   const mergedVars = { unsubscribeUrl, preferenceCenterUrl: unsubscribeUrl, ...vars };
-  return sendEmail(to, renderTemplate(subject, mergedVars), renderTemplate(html, mergedVars), options);
+  const from = brand?.emailFrom
+    ? `${brand.senderName || brand.name} <${brand.emailFrom}>`
+    : undefined;
+  return sendEmail(to, renderTemplate(subject, mergedVars), renderTemplate(html, mergedVars), {
+    ...options,
+    from,
+    replyTo: options?.replyTo || brand?.supportEmail || undefined,
+  });
+}
+
+// Warrior is an independent customer-facing brand. Its CRM templates begin
+// as EVLV defaults, so normalize every stored or fallback template here rather
+// than relying on staff to manually keep two copies in sync.
+function applyWarriorEmailBranding(html: string): string {
+  return html
+    .replace(/<ul style="padding-left:\s*18px;">\{\{\{itemsHtml\}\}\}<\/ul>/g, `<div style="margin:0 0 22px;">{{{itemsHtml}}}</div>`)
+    .replace(
+      /<img src="https:\/\/warriordistributions\.com\/logo\/evlv-logo-light\.png"[^>]*>/g,
+      `<span style="font-family:${EMAIL_FONT};font-size:16px;line-height:1;font-weight:800;letter-spacing:2.8px;color:#ffffff;text-transform:uppercase;">WARRIOR<br><span style="font-size:8px;letter-spacing:2.1px;color:#aeb7b2;">DISTRIBUTIONS</span></span>`
+    )
+    .replace(/EVLV Client Services/g, "Warrior Client Services")
+    .replace(/EVLV Research/g, "Warrior Distributions")
+    .replace(/EVLV/g, "Warrior Distributions")
+    .replace(/background:#e7e3da/g, "background:#111514")
+    .replace(/background:#f4f1ea/g, "background:#f5f7f5")
+    .replace(/background:#f1eee7/g, "background:#edf1ee")
+    .replace(/background:#203a37/g, "background:#18211e")
+    .replace(/background:#0e1113/g, "background:#0b0f0d")
+    .replace(/background:#b8875a/g, "background:#b7d5c6")
+    .replace(/color:#a56f43/g, "color:#476b5a")
+    .replace(/color:#b8875a/g, "color:#476b5a")
+    .replace(/color:#314743/g, "color:#26342e")
+    .replace(/color:#40514e/g, "color:#36463e")
+    .replace(/color:#203a37/g, "color:#203d31")
+    .replace(/color:#6b7370/g, "color:#6e7b74")
+    .replace(/color:#8f9693/g, "color:#829088")
+    .replace(/color:#d8d3c7/g, "color:#cbd5cf")
+    .replace(/border:1px solid #d8d3c7/g, "border:1px solid #cbd5cf")
+    .replace(/border-top:1px solid #d8d3c7/g, "border-top:1px solid #cbd5cf")
+    .replace(/border-bottom:1px solid #d8d3c7/g, "border-bottom:1px solid #cbd5cf")
+    .replace(/rgba\(14,17,19,0\.10\)/g, "rgba(0,0,0,0.24)");
 }
 
 async function buildUnsubscribeUrl(organizationId: string, to: string, brandId?: string): Promise<string> {

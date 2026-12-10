@@ -245,6 +245,7 @@ model Brand {
   logoUrl           String? // shown in the CRM UI and used as the header image in marketing emails
   supportEmail      String? // public contact address; also the reply-to on marketing emails
   senderName        String? // "From" display name on marketing emails, e.g. "EVLV Team"
+  emailFrom         String? // verified mailbox used as the From address for this brand's CRM emails
   emailAccentColor  String? // hex, e.g. "#B8875A" — used for buttons/links in marketing email templates
   businessAddress   String? // physical mailing address, required on marketing emails for CAN-SPAM compliance
   products          StoreMapping[]

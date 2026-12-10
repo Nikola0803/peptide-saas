@@ -225,6 +225,7 @@ export async function runCheckout(
       name: string;
       quantity: number;
       unitPriceCents: number;
+      imageUrl?: string;
       lotId?: string;
       supplierId?: string;
     }[] = [];
@@ -381,6 +382,7 @@ export async function runCheckout(
         name: product.chemicalName,
         quantity,
         unitPriceCents,
+        imageUrl: product.imageUrl ?? undefined,
         lotId,
         supplierId: supplierProduct?.supplierId,
       });
@@ -427,6 +429,7 @@ export async function runCheckout(
           name: gift === santaGift ? `${giftMapping.product.chemicalName} (Santa's free gift)` : `${giftMapping.product.chemicalName} (free gift)`,
           quantity: gift.quantity,
           unitPriceCents: 0,
+          imageUrl: giftMapping.product.imageUrl ?? undefined,
         });
       }
     }
@@ -692,7 +695,7 @@ export async function runCheckout(
         // Prisma because it is not part of the OrderItem schema.
         items: {
           createMany: {
-            data: resolvedItems.map(({ slug: _slug, ...item }) => item),
+            data: resolvedItems.map(({ slug: _slug, imageUrl: _imageUrl, ...item }) => item),
           },
         },
         notes: input.customerNote ? { create: { body: `Customer note: ${input.customerNote}` } } : undefined,
@@ -844,7 +847,7 @@ interface OrderEmailInput {
   orderNumber: string;
   customerEmail: string;
   customerName: string;
-  items: { sku: string; name: string; quantity: number; unitPriceCents: number }[];
+  items: { sku: string; name: string; quantity: number; unitPriceCents: number; imageUrl?: string }[];
   grossCents: number;
   shippingCents: number;
   paymentMethod?: string;
@@ -852,8 +855,20 @@ interface OrderEmailInput {
 }
 
 async function sendOrderEmails(organizationId: string, input: OrderEmailInput): Promise<void> {
+  const emailBrand = await prisma.brand.findUnique({ where: { id: input.brandId }, select: { slug: true, domain: true } });
+  const warrior = emailBrand?.slug === "warrior";
   const itemsHtml = input.items
-    .map((i) => `<li>${escapeHtml(i.name)} x${i.quantity} — $${((i.unitPriceCents * i.quantity) / 100).toFixed(2)}</li>`)
+    .map((i) => {
+      const total = `$${((i.unitPriceCents * i.quantity) / 100).toFixed(2)}`;
+      if (!warrior) return `<li>${escapeHtml(i.name)} x${i.quantity} — ${total}</li>`;
+      const imageUrl = /^https:\/\//.test(i.imageUrl ?? "")
+        ? i.imageUrl!
+        : i.imageUrl?.startsWith("/") && emailBrand?.domain
+          ? `https://${emailBrand.domain}${i.imageUrl}`
+          : "";
+      const image = imageUrl ? `<img src="${escapeHtml(imageUrl)}" width="56" alt="${escapeHtml(i.name)}" style="display:block;width:56px;height:56px;object-fit:contain;border:0;">` : "";
+      return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 10px;border:1px solid #cbd5cf;border-radius:8px;background:#ffffff;"><tr><td style="width:68px;padding:9px;vertical-align:middle;">${image}</td><td style="padding:9px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.45;color:#26342e;"><strong>${escapeHtml(i.name)}</strong><br><span style="color:#6e7b74;">Qty ${i.quantity}</span></td><td align="right" style="padding:9px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;font-weight:700;color:#203d31;white-space:nowrap;">${total}</td></tr></table>`;
+    })
     .join("");
   // Customer-facing total = product revenue + shipping. grossCents itself
   // stays product-only (see the doc comment on Order.shippingCents) --
