@@ -20,18 +20,21 @@ export function emailConfigured(): boolean {
 // Returns whether the send actually succeeded — most callers (order/reply
 // emails) don't check this and just treat the whole thing as best-effort,
 // but the newsletter sender needs a real per-recipient success count.
-export async function sendEmail(to: string, subject: string, html: string, options?: { replyTo?: string }): Promise<boolean> {
+export type EmailAttachment = { filename: string; content: Buffer };
+
+export async function sendEmail(to: string, subject: string, html: string, options?: { replyTo?: string; attachments?: EmailAttachment[] }): Promise<boolean> {
   if (!resend || !process.env.EMAIL_FROM) {
     console.warn(`[email] Not configured (RESEND_API_KEY/EMAIL_FROM missing) — skipped "${subject}" to ${to}`);
     return false;
   }
-  const payload: { from: string; to: string; subject: string; html: string; replyTo?: string } = {
+  const payload: { from: string; to: string; subject: string; html: string; replyTo?: string; attachments?: EmailAttachment[] } = {
     from: process.env.EMAIL_FROM,
     to,
     subject,
     html,
   };
   if (options?.replyTo) payload.replyTo = options.replyTo;
+  if (options?.attachments?.length) payload.attachments = options.attachments;
   const { error } = await resend.emails.send(payload);
   if (error) {
     console.error(`[email] Send failed for "${subject}" to ${to}:`, error);
@@ -793,6 +796,59 @@ export const DEFAULT_TEMPLATES: EmailTemplateDefault[] = [
     `),
   },
   {
+    key: "invoice_sent",
+    name: "Invoice (partners / distributors)",
+    description: "Sent from the Invoices page when staff emails an invoice to a partner, distributor or wholesale client. The PDF is attached.",
+    subject: "Invoice {{invoiceNumber}} from EVLV ({{totalFormatted}})",
+    sampleVars: {
+      customerName: "Jordan",
+      invoiceNumber: "INV-000012",
+      totalFormatted: "$1,240.00",
+      dueDate: "Dec 24, 2026",
+      issueDate: "Dec 10, 2026",
+      daysOverdue: "0",
+      itemsTableHtml: "<p>BPC-157 10MG &times; 20 ... $1,240.00</p>",
+      paymentInstructionsHtml: "<p><strong>How to pay</strong><br>Zelle: billing@example.com</p>",
+      messageHtml: "",
+      notesHtml: "",
+    },
+    html: LAYOUT(`
+      <h1>Invoice {{invoiceNumber}}</h1>
+      <p>Hi {{customerName}}, please find your invoice attached. The total of <strong>{{totalFormatted}}</strong> is due <strong>{{dueDate}}</strong>.</p>
+      {{{messageHtml}}}
+      {{{itemsTableHtml}}}
+      {{{paymentInstructionsHtml}}}
+      {{{notesHtml}}}
+      <p>Questions about this invoice? Just reply to this email.</p>
+    `),
+  },
+  {
+    key: "invoice_reminder",
+    name: "Invoice payment reminder",
+    description: "Follow-up on an unpaid invoice: sent from the Invoices page, or automatically when auto-reminders are on for that invoice. The PDF is attached.",
+    subject: "Reminder: invoice {{invoiceNumber}} ({{totalFormatted}}) is due",
+    sampleVars: {
+      customerName: "Jordan",
+      invoiceNumber: "INV-000012",
+      totalFormatted: "$1,240.00",
+      dueDate: "Dec 24, 2026",
+      issueDate: "Dec 10, 2026",
+      daysOverdue: "5",
+      itemsTableHtml: "<p>BPC-157 10MG &times; 20 ... $1,240.00</p>",
+      paymentInstructionsHtml: "<p><strong>How to pay</strong><br>Zelle: billing@example.com</p>",
+      messageHtml: "",
+      notesHtml: "",
+    },
+    html: LAYOUT(`
+      <h1>Friendly reminder: invoice {{invoiceNumber}}</h1>
+      <p>Hi {{customerName}}, our records show invoice <strong>{{invoiceNumber}}</strong> for <strong>{{totalFormatted}}</strong> (due {{dueDate}}) is still open. If you've already paid, thank you, and please reply with the payment reference so we can match it.</p>
+      {{{messageHtml}}}
+      {{{itemsTableHtml}}}
+      {{{paymentInstructionsHtml}}}
+      <p>The invoice is attached again for your convenience.</p>
+    `),
+  },
+  {
     key: "support_reply",
     name: "Support reply",
     description: "Wraps a staff reply sent from the Support inbox to a contact-form or WhatsApp lead.",
@@ -810,7 +866,7 @@ export async function getTemplate(organizationId: string, key: string): Promise<
   return row ? { subject: row.subject, html: row.html } : { subject: fallback.subject, html: fallback.html };
 }
 
-export async function sendTemplate(organizationId: string, key: string, to: string, vars: Record<string, string>, options?: { replyTo?: string; brandId?: string; subjectPrefix?: string; noticeHtml?: string }): Promise<boolean> {
+export async function sendTemplate(organizationId: string, key: string, to: string, vars: Record<string, string>, options?: { replyTo?: string; brandId?: string; subjectPrefix?: string; noticeHtml?: string; attachments?: EmailAttachment[] }): Promise<boolean> {
   let { subject, html } = await getTemplate(organizationId, key);
   // Time-limited notice (e.g. "sale ends Monday") added on top of whatever
   // template is saved in the CRM, so the saved template never needs editing.

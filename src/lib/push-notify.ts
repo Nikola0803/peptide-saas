@@ -98,3 +98,16 @@ export async function pushNotifyHeroesDiscountRequest(input: { name: string; ema
     click: base ? `${base}/heroes-discount` : undefined,
   });
 }
+
+export async function pushNotifyInvoiceOverdue(input: { invoiceId: string; invoiceNumber: string; customerName: string; daysOverdue: number }): Promise<void> {
+  const base = getBaseUrl();
+  const url = base ? `${base}/invoices/${input.invoiceId}` : undefined;
+  await pushNotify({
+    title: `Invoice ${input.invoiceNumber} overdue`,
+    message: `${input.customerName} — ${input.daysOverdue}d overdue`,
+    tags: "bell",
+    priority: "high",
+    click: url,
+    actions: url ? `view, Open invoice, ${url}` : undefined,
+  });
+}
