@@ -520,7 +520,7 @@ export function PosApp({
             </div>
 
             {/* Cart + customer panel */}
-            <div className="w-80 flex flex-col bg-slate-900 overflow-y-auto">
+            <div className="w-80 flex flex-col bg-slate-900">
               {/* Cart items */}
               <div className="flex-1 p-3 space-y-1 min-h-0 overflow-y-auto">
                 {cart.length === 0 ? (
@@ -553,7 +553,7 @@ export function PosApp({
               </div>
 
               {/* Customer + order details */}
-              <div className="border-t border-slate-800 p-3 space-y-2">
+              <div className="border-t border-slate-800 p-3 space-y-2 flex-shrink-0">
                 <input
                   className="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   placeholder="First & Last Name *"
