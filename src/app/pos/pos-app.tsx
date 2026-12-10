@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback, useTransition } from "react";
 import { signOut } from "next-auth/react";
 import { money } from "@/lib/format";
-import { CALL_RESULTS } from "@/lib/pos";
-import type { PosProduct } from "@/lib/pos";
+import { CALL_RESULTS } from "@/lib/pos-shared";
+import type { PosProduct } from "@/lib/pos-shared";
 import type { StoreCurrency } from "@/lib/store-currency";
 import {
   createPosOrder,

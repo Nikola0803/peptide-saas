@@ -2,31 +2,11 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { getBaseUrl } from "@/lib/base-url";
 import { brandCurrency, type StoreCurrency } from "@/lib/store-currency";
+import { CALL_RESULTS, callResultLabel } from "@/lib/pos-shared";
+import type { PosProduct } from "@/lib/pos-shared";
 
-export const CALL_RESULTS = [
-  { value: "ORDER_PLACED", label: "Order placed" },
-  { value: "INTERESTED", label: "Interested" },
-  { value: "CALL_BACK", label: "Call back" },
-  { value: "NOT_INTERESTED", label: "Not interested" },
-  { value: "NO_ANSWER", label: "No answer" },
-  { value: "VOICEMAIL", label: "Voicemail" },
-  { value: "WRONG_NUMBER", label: "Wrong number" },
-] as const;
-
-export type CallResult = (typeof CALL_RESULTS)[number]["value"];
-
-export function callResultLabel(value: string): string {
-  return CALL_RESULTS.find((r) => r.value === value)?.label ?? value.replace(/_/g, " ").toLowerCase();
-}
-
-export type PosProduct = {
-  mappingId: string;
-  productId: string;
-  name: string;
-  sku: string;
-  priceCents: number;
-  cogsCents: number;
-};
+export { CALL_RESULTS, callResultLabel };
+export type { PosProduct };
 
 function productName(p: { chemicalName: string; variantGroup: string | null; variantLabel: string | null }): string {
   if (p.variantGroup && p.variantLabel) return `${p.variantGroup} ${p.variantLabel}`.toUpperCase();
@@ -81,3 +61,4 @@ export async function posStaff(organizationId: string) {
   for (const c of callers) staff.set(c.user.id, { id: c.user.id, name: c.user.name || c.user.email, role: "cold caller" });
   return [...staff.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
