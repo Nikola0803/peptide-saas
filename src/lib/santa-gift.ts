@@ -1,4 +1,4 @@
-// Santa's gift drop (EVLV US, Christmas 2026).
+// Santa's gift drop (EVLV US + EVLV Australia, Christmas 2026).
 //
 // After a visitor has been on the site for a while, a Santa sled flies over
 // the page and drops one free BAC water (10 ml) into the cart. Everyone gets
@@ -61,12 +61,26 @@ function secret(): string | null {
   return process.env.SANTA_GIFT_SECRET || process.env.CUSTOMER_AUTH_SECRET || process.env.NEXTAUTH_SECRET || null;
 }
 
-/** EVLV US only (USD minimum, same market as the Christmas drops). */
-export function brandGetsSantaGift(brand: GiftBrand): boolean {
+function isUsEvlv(brand: GiftBrand): boolean {
   if (!brand) return false;
   const slug = brand.slug?.toLowerCase() ?? "";
   const domain = brand.domain?.toLowerCase().replace(/^www\./, "") ?? "";
   return slug === "evlv" || domain === "evlvpeptides.com";
+}
+
+/**
+ * EVLV US and, since Dec 9 2026, EVLV Australia (Nikola). The minimum is in
+ * the store's own currency (US$75 / A$75). AU used to get its BAC water from
+ * the welcome kit instead; that kit ended with the Buy 2 Get 1 (#102), so the
+ * AU sled now runs on the normal claim + minimum + clock. One BAC water costs
+ * about A$10, well inside an A$75 order's margin at the new AU prices.
+ */
+export function brandGetsSantaGift(brand: GiftBrand): boolean {
+  if (!brand) return false;
+  if (isUsEvlv(brand)) return true;
+  const slug = brand.slug?.toLowerCase() ?? "";
+  const domain = brand.domain?.toLowerCase().replace(/^www\./, "") ?? "";
+  return slug === "evlv-au" || domain === "evlvpeptides.com.au";
 }
 
 /**
@@ -77,7 +91,8 @@ export function santaGiftIsLive(brand: GiftBrand, now = Date.now()): boolean {
   if (process.env.SANTA_GIFT_DISABLED === "1") return false;
   if (!brandGetsSantaGift(brand) || !secret()) return false;
   if (now < SANTA_GIFT_STARTS_AT.getTime() || now >= santaGiftEndsAt().getTime()) return false;
-  return !isChristmasGiftDay(now);
+  // US gift days already make the BAC water free on every US order; AU has no gift days.
+  return !(isUsEvlv(brand) && isChristmasGiftDay(now));
 }
 
 interface SantaTokenPayload {
