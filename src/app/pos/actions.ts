@@ -233,7 +233,7 @@ export async function createPosOrder(input: {
     orderSeq: order.orderSeq,
     orderId: order.id,
     payToken,
-    payLink: payUrl(payToken),
+    payLink: payUrl(brand.domain, payToken),
     currency,
     totalCents,
   };
@@ -261,7 +261,7 @@ export async function sendPayLinkEmail(orderId: string) {
   const currency = brandCurrency(order.brand);
   const totalCents = order.grossCents + order.shippingCents;
   const totalStr = money(totalCents, currency);
-  const link = payUrl(order.payToken);
+  const link = payUrl(order.brand.domain, order.payToken);
   const customerName = order.contact?.name || "Customer";
   const brandName = order.brand.name || order.brand.slug;
 
@@ -291,11 +291,11 @@ export async function sendPayLinkEmail(orderId: string) {
 export async function getPayQr(orderId: string): Promise<string> {
   const ctx = await requirePos();
 
-  const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { organizationId: true, payToken: true } });
+  const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { organizationId: true, payToken: true, brand: { select: { domain: true } } } });
   if (order.organizationId !== ctx.organization.id) throw new Error("Not found");
   if (!order.payToken) throw new Error("No pay token");
 
-  return QRCode.toDataURL(payUrl(order.payToken), { margin: 1, width: 300 });
+  return QRCode.toDataURL(payUrl(order.brand.domain, order.payToken), { margin: 1, width: 300 });
 }
 
 // ---------------------------------------------------------------------------

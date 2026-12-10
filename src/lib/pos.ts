@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { getBaseUrl } from "@/lib/base-url";
+import { getStorefrontUrl } from "@/lib/storefront-url";
 import { brandCurrency, type StoreCurrency } from "@/lib/store-currency";
 import { CALL_RESULTS, callResultLabel } from "@/lib/pos-shared";
 import type { PosProduct } from "@/lib/pos-shared";
@@ -31,8 +31,8 @@ export async function posCatalog(organizationId: string, brandId: string): Promi
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function payUrl(token: string): string {
-  return `${getBaseUrl()}/pay/${token}`;
+export function payUrl(brandDomain: string, token: string): string {
+  return `${getStorefrontUrl(brandDomain)}/pay/${token}`;
 }
 
 export function posOrderNumber(order: { orderSeq: number }): string {
