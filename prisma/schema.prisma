@@ -341,6 +341,7 @@ model Product {
   bogoTriggerFor          Coupon[]                 @relation("CouponBogoTrigger")
   bogoRewardFor           Coupon[]                 @relation("CouponBogoReward")
   stockAlertSubscriptions StockAlertSubscription[]
+  invoiceLineItems        InvoiceLineItem[]
 
   createdAt DateTime @default(now())
 
@@ -560,6 +561,7 @@ model Contact {
   referralsMade           CustomerReferral[]       @relation("ReferralReferrer")
   referralReceived        CustomerReferral?        @relation("ReferralFriend")
   stockAlertSubscriptions StockAlertSubscription[]
+  invoices                Invoice[]
 
   @@unique([organizationId, email])
   @@index([organizationId, createdAt])
@@ -1350,30 +1352,61 @@ model Invoice {
   brandId        String?
   order          Order?       @relation(fields: [orderId], references: [id])
   orderId        String?
+  // Who we're billing (partner, distributor, wholesale client). Optional so
+  // an ad-hoc invoice to someone not yet in Contacts still works; the
+  // customer* fields below are a snapshot printed on the document.
+  contact   Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contactId String?
 
   invoiceNumber String @unique
 
   customerName    String
+  customerCompany String?
   customerEmail   String?
+  customerPhone   String?
   customerAddress String?
 
   status   InvoiceStatus @default(DRAFT)
   poNumber String?
   notes    String?
+  // Printed on the PDF and in the email (e.g. Zelle/ACH details).
+  paymentInstructions String? @db.Text
+  currency            String  @default("USD") // "USD" | "AUD"
 
   issueDate DateTime  @default(now())
   dueDate   DateTime?
+  sentAt    DateTime?
   paidAt    DateTime?
+  paymentMethod    String? // how they actually paid, logged when marked paid
+  paymentReference String?
 
   subtotalCents Int
+  discountCents Int @default(0)
+  shippingCents Int @default(0)
   taxCents      Int @default(0)
   totalCents    Int
 
-  lineItems InvoiceLineItem[]
+  // Follow-ups on unpaid invoices. autoRemind=false means the CRM only
+  // asks staff (Needs follow-up panel + phone push); true means the
+  // invoice job emails the client every reminderEveryDays after the due
+  // date, at most maxReminders times.
+  autoRemind        Boolean   @default(false)
+  reminderEveryDays Int       @default(3)
+  maxReminders      Int       @default(3)
+  reminderCount     Int       @default(0)
+  lastReminderAt    DateTime?
+  followUpSnoozedUntil DateTime?
+  overdueNotifiedAt DateTime?
+
+  lineItems  InvoiceLineItem[]
+  activities InvoiceActivity[]
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@index([organizationId, status])
+  @@index([organizationId, issueDate])
+  @@index([contactId])
 }
 
 enum InvoiceStatus {
@@ -1388,10 +1421,30 @@ model InvoiceLineItem {
   id             String  @id @default(cuid())
   invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   invoiceId      String
+  // "PRODUCT" (from the catalog), "LABEL", "BOX", "SHIPPING" or "CUSTOM".
+  kind           String   @default("CUSTOM")
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId      String?
+  sku            String?
   description    String
   quantity       Int
   unitPriceCents Int
   totalCents     Int
+  position       Int      @default(0)
+}
+
+// Timeline on an invoice: created, sent, reminder emailed, call logged,
+// marked paid... "CALL" and "NOTE" are logged by staff by hand.
+model InvoiceActivity {
+  id        String   @id @default(cuid())
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId String
+  type      String // CREATED | UPDATED | SENT | REMINDER | CALL | NOTE | PAID | STATUS | SNOOZED
+  body      String?
+  actor     String? // staff email, or "system" for the reminder job
+  createdAt DateTime @default(now())
+
+  @@index([invoiceId, createdAt])
 }
 
 // ---------------------------------------------------------------------------
