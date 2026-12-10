@@ -553,7 +553,7 @@ export function PosApp({
               </div>
 
               {/* Customer + order details */}
-              <div className="border-t border-slate-800 p-3 space-y-2 flex-shrink-0 flex-shrink-0">
+              <div className="border-t border-slate-800 p-3 space-y-2 flex-shrink-0">
                 <input
                   className="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   placeholder="First & Last Name *"
