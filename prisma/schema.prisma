@@ -678,6 +678,9 @@ model Order {
   couponId           String?
   appliedCouponCodes String?
   grossCents         Int
+  // The amount currency stored in grossCents/shippingCents. Most EVLV
+  // orders are USD; Canadian .com orders are created in CAD.
+  currency           String       @default("USD")
   // What the customer paid for shipping on this order, tracked separately
   // from grossCents (which is product revenue only, and feeds affiliate
   // commission / margin math -- shipping should never inflate either).

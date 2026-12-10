@@ -3,11 +3,12 @@
 // costs are AUD (see prisma/evlv-au-pricing.json). Order rows have no
 // currency column, so the brand decides it.
 
-export type StoreCurrency = "USD" | "AUD";
+export type StoreCurrency = "USD" | "AUD" | "CAD";
 
 // Rate from Nikola's Peptide Centre price list (26 Nov 2026). Used only to
 // add AUD orders into all-store USD totals on the dashboard.
 export const AUD_PER_USD = 1.3889;
+export const CAD_PER_USD = 1.38;
 
 export function brandCurrency(brand: { slug?: string | null; domain?: string | null } | null | undefined): StoreCurrency {
   if (!brand) return "USD";
@@ -16,7 +17,9 @@ export function brandCurrency(brand: { slug?: string | null; domain?: string | n
 }
 
 export function toUsdCents(cents: number, currency: StoreCurrency): number {
-  return currency === "AUD" ? Math.round(cents / AUD_PER_USD) : cents;
+  if (currency === "AUD") return Math.round(cents / AUD_PER_USD);
+  if (currency === "CAD") return Math.round(cents / CAD_PER_USD);
+  return cents;
 }
 
 // EVLV Australia runs no sitewide events (BOGO, GLP pair, Research Set, kit
