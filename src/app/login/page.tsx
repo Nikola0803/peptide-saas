@@ -94,7 +94,7 @@ function LoginForm() {
   async function finishLogin() {
     const session = await getSession();
     const role = (session?.user as any)?.role;
-    router.push(role === "DROPSHIP_AGENT" ? "/dropship" : "/dashboard");
+    router.push(role === "DROPSHIP_AGENT" ? "/dropship" : role === "COLD_CALLER" ? "/pos" : "/dashboard");
     router.refresh();
   }
 

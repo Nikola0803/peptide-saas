@@ -32,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Membership", href: "/membership", icon: "ri-vip-crown-2-line" },
       { label: "Verification", href: "/verification", icon: "ri-shield-check-line" },
       { label: "Account Removal", href: "/account-deletion", icon: "ri-user-unfollow-line" },
+      { label: "Cold Callers", href: "/cold-callers", icon: "ri-phone-line" },
       { label: "Email", href: "/email-marketing", icon: "ri-mail-send-line" },
       { label: "Promotions", href: "/promotions", icon: "ri-price-tag-3-line" },
     ],
