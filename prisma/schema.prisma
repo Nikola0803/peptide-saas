@@ -55,6 +55,9 @@ model Organization {
   memberships             Membership[]
   brands                  Brand[]
   expenses                Expense[]
+  coldCallers             ColdCaller[]
+  posTransfers            PosTransfer[]
+  callLogs                CallLog[]
   products                Product[]
   contacts                Contact[]
   affiliates              Affiliate[]
@@ -113,6 +116,14 @@ model User {
   zooProtocolAuditEvents   ZooProtocolAuditEvent[]
   recoveryCodes            TotpRecoveryCode[]
   loginAttempts            LoginAttempt[]
+
+  // Cold Caller POS (/pos). coldCaller is set only for COLD_CALLER logins.
+  coldCaller       ColdCaller?
+  posAgentOrders   Order[]       @relation("PosAgentOrders")
+  posCreatedOrders Order[]       @relation("PosCreatedOrders")
+  posTransfersOut  PosTransfer[] @relation("PosTransferFrom")
+  posTransfersIn   PosTransfer[] @relation("PosTransferTo")
+  callLogs         CallLog[]
 }
 
 // Single-use backup codes generated during 2FA setup. Stored as bcrypt hashes;
@@ -193,6 +204,10 @@ enum Role {
   DROPSHIP_AGENT
   CARE_AGENT
   VETERINARY_PROFESSIONAL
+  // Phone sales staff. Logs in to the CRM but only ever sees /pos (see
+  // requirePos in src/lib/session.ts and src/middleware.ts). Their site,
+  // phone number and discount cap live on ColdCaller.
+  COLD_CALLER
 }
 
 // ---------------------------------------------------------------------------
@@ -253,6 +268,13 @@ model Brand {
   wholesaleInquiries    WholesaleInquiry[]
   membershipAccess      MembershipBrandAccess[]
   expenses              Expense[]
+  coldCallers           ColdCaller[]
+  callLogs              CallLog[]
+
+  // Shown on the public /pay/<token> page of phone (POS) orders, e.g.
+  // "Zelle payments@... -- put {{orderNumber}} in the memo". Set on the
+  // Cold Callers page. {{orderNumber}} and {{total}} are filled in.
+  posPaymentInstructions String? @db.Text
 
   // Campaign promotion toggles — set from the Promotions page.
   // Active flag is the gate; startsAt/endsAt are optional guards.
@@ -729,9 +751,22 @@ model Order {
   refunds  Refund[]
   invoices Invoice[]
 
+  // Phone orders made in the Cold Caller POS (/pos). posAgent is who owns
+  // the order now (changes on a transfer), posCreatedBy who made it.
+  // payToken is the secret in the customer's /pay/<token> link.
+  posAgent       User?         @relation("PosAgentOrders", fields: [posAgentId], references: [id], onDelete: SetNull)
+  posAgentId     String?
+  posCreatedBy   User?         @relation("PosCreatedOrders", fields: [posCreatedById], references: [id], onDelete: SetNull)
+  posCreatedById String?
+  payToken       String?       @unique
+  payLinkSentAt  DateTime?
+  posTransfers   PosTransfer[]
+  callLogs       CallLog[]
+
   createdAt DateTime @default(now())
 
   @@unique([brandId, externalOrderNumber])
+  @@index([posAgentId])
   @@index([organizationId, placedAt])
   @@index([brandId, placedAt])
   @@index([couponId])
@@ -2210,4 +2245,77 @@ model InstagramEvent {
 
   @@index([accountId, createdAt])
   @@index([automationId, fromIgUserId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Cold Caller POS
+// ---------------------------------------------------------------------------
+
+// One row per COLD_CALLER login: which site they sell for, the phone
+// number they call from, and how much discount they may give.
+model ColdCaller {
+  id                 String       @id @default(cuid())
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId     String
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId             String       @unique
+  brand              Brand        @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brandId            String
+  phoneNumber        String?
+  // Highest % off (or $ off as a share of the cart) this caller may give.
+  // Null = no cap.
+  maxDiscountPercent Int?         @default(20)
+  active             Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+
+// "Quick Transfer to Staff": hand a cart (cart JSON, no customer yet) or an
+// order (orderId) to another staff member. The receiver sees an Incoming
+// Transfer popup and takes it over or dismisses it.
+model PosTransfer {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  fromUser       User         @relation("PosTransferFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  fromUserId     String
+  toUser         User         @relation("PosTransferTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  toUserId       String
+  order          Order?       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId        String?
+  // [{ mappingId, quantity }] for a cart transfer.
+  cart           Json?
+  brandId        String?
+  // PENDING | ACCEPTED | DISMISSED
+  status         String       @default("PENDING")
+  createdAt      DateTime     @default(now())
+  respondedAt    DateTime?
+
+  @@index([toUserId, status])
+}
+
+// One row per call a caller logs (and one automatic ORDER_PLACED row per
+// POS order).
+model CallLog {
+  id             String       @id @default(cuid())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  brand          Brand?       @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  brandId        String?
+  contactName    String
+  phone          String?
+  // INTERESTED | NOT_INTERESTED | NO_ANSWER | VOICEMAIL | CALL_BACK |
+  // ORDER_PLACED | WRONG_NUMBER
+  result         String
+  notes          String?      @db.Text
+  order          Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderId        String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
 }

@@ -28,6 +28,12 @@ export async function requireOrg() {
     redirect(DROPSHIP_ENABLED ? "/dropship" : "/blocked");
   }
 
+  // Cold callers only ever see the POS. This also covers every server
+  // action, since they all start with requireOrg()/requireAdmin().
+  if (role === "COLD_CALLER") {
+    redirect("/pos");
+  }
+
   const organization = await prisma.organization.findUnique({
     where: { id: organizationId },
   });
@@ -80,6 +86,10 @@ export async function requireSession() {
     redirect(DROPSHIP_ENABLED ? "/dropship" : "/blocked");
   }
 
+  if (role === "COLD_CALLER") {
+    redirect("/pos");
+  }
+
   return { session };
 }
 
@@ -115,4 +125,55 @@ export async function requireSupplier() {
   }
 
   return { session, supplier: membership!.supplier!, organization: membership!.organization };
+}
+
+export type PosContext = {
+  userId: string;
+  userName: string;
+  role: "OWNER" | "ADMIN" | "COLD_CALLER";
+  isManager: boolean;
+  organization: { id: string; name: string };
+  // The caller's own record; null for owners/admins using the POS.
+  caller: { id: string; brandId: string; phoneNumber: string | null; maxDiscountPercent: number | null } | null;
+};
+
+// Gate for the Cold Caller POS (/pos and its server actions). Cold callers
+// get in with their ColdCaller row (no Serbia geo-lock and no forced 2FA:
+// they can see only products, their own orders and their own calls).
+// Owners and admins get in through the full requireOrg() checks.
+// Everyone else is sent back to the dashboard.
+export async function requirePos(): Promise<PosContext> {
+  const session = await getServerSession(authOptions);
+  const role = (session?.user as any)?.role as string | undefined;
+  const userId = (session?.user as any)?.id as string | undefined;
+  const organizationId = (session?.user as any)?.organizationId as string | undefined;
+
+  if (!session || !userId || !organizationId) redirect("/login");
+
+  if (role === "COLD_CALLER") {
+    const caller = await prisma.coldCaller.findUnique({
+      where: { userId: userId! },
+      include: { organization: { select: { id: true, name: true } }, user: { select: { name: true, email: true } } },
+    });
+    if (!caller || !caller.active || caller.organizationId !== organizationId) redirect("/blocked");
+    return {
+      userId: userId!,
+      userName: caller!.user.name || caller!.user.email,
+      role: "COLD_CALLER",
+      isManager: false,
+      organization: caller!.organization,
+      caller: { id: caller!.id, brandId: caller!.brandId, phoneNumber: caller!.phoneNumber, maxDiscountPercent: caller!.maxDiscountPercent },
+    };
+  }
+
+  const { organization } = await requireOrg();
+  if (role !== "OWNER" && role !== "ADMIN") redirect("/dashboard");
+  return {
+    userId: userId!,
+    userName: (session!.user as any)?.name || (session!.user as any)?.email || "Admin",
+    role: role as "OWNER" | "ADMIN",
+    isManager: true,
+    organization: { id: organization.id, name: organization.name },
+    caller: null,
+  };
 }
