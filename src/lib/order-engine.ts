@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { computeProductProfit } from "./order-profit";
-import { brandAllowsSitewideEvents, brandCurrency } from "./store-currency";
+import { brandAllowsSitewideEvents, brandCurrency, CAD_PER_USD, type StoreCurrency } from "./store-currency";
 import { auBlackFridaySaleApplies, auBlackFridayUnitPriceCents, AU_BF_SALE_PROMOTION_CODE } from "./au-black-friday-sale";
 import { DROPSHIP_ENABLED, WHOLESALE_ENABLED } from "@/lib/features";
 import { createId } from "@/lib/id";
@@ -48,6 +48,17 @@ function flatShippingCents(brand: { slug: string; domain: string } | null | unde
   return evlvUs ? EVLV_US_FLAT_SHIPPING_CENTS : FLAT_SHIPPING_CENTS;
 }
 const FREE_SHIPPING_THRESHOLD_CENTS = 30000;
+const CAD_CHECKOUT_UPLIFT_CENTS = 500;
+
+function isCanadianCheckout(input: CheckoutInput, brand: { slug: string; domain: string } | null): boolean {
+  return input.storeCurrency === "CAD"
+    && input.billing?.country === "CA"
+    && (brand?.slug.toLowerCase() === "evlv" || brand?.domain.toLowerCase().replace(/^www\./, "") === "evlvpeptides.com");
+}
+
+function cadFromUsdCents(cents: number, includeOrderUplift = false): number {
+  return Math.round(cents * CAD_PER_USD) + (includeOrderUplift ? CAD_CHECKOUT_UPLIFT_CENTS : 0);
+}
 
 export interface CheckoutItemInput {
   slug: string;
@@ -87,6 +98,9 @@ export interface CheckoutInput {
   // against the payment rail.
   paymentMethod?: string;
   paymentMemo?: string;
+  // Canada uses the US .com brand but a CAD/card checkout. The storefront
+  // may request this only together with a Canadian shipping address.
+  storeCurrency?: "CAD";
   // Accepted for storefront API compatibility, but intentionally ignored.
   // Shipping is calculated from the server-authoritative discounted total.
   shippingCents?: number;
@@ -145,6 +159,7 @@ export interface CheckoutResult {
   externalOrderNumber: string;
   grossCents: number;
   shippingCents: number;
+  currency: StoreCurrency;
   status: string;
 }
 
@@ -249,7 +264,8 @@ export async function runCheckout(
       brand?.domain.toLowerCase().replace(/^www\./, "") === "evlvpeptides.com.au";
     // AUD on EVLV Australia: its mapping prices and costs are AUD, so the
     // order's money (and profit) is saved in AUD too.
-    const currency = brandCurrency(brand);
+    const canadianCheckout = isCanadianCheckout(input, brand);
+    const currency: StoreCurrency = canadianCheckout ? "CAD" : brandCurrency(brand);
 
     const isWholesale = WHOLESALE_ENABLED && input.wholesaleCheckout === true && wholesale?.status === "APPROVED";
     // EVLV Australia Black Friday: regular AU price minus 20% (au-black-friday-sale.ts).
@@ -623,16 +639,32 @@ export async function runCheckout(
     const freeShippingThresholdCents = halloweenLive
       ? (brand?.halloweenFreeShippingCents ?? FREE_SHIPPING_THRESHOLD_CENTS)
       : FREE_SHIPPING_THRESHOLD_CENTS;
-    const shippingCents = grossCentsTotal >= freeShippingThresholdCents ? 0 : flatShippingCents(brand);
+    let shippingCents = grossCentsTotal >= freeShippingThresholdCents ? 0 : flatShippingCents(brand);
 
     // Card fee only for card payments; P2P orders get the storefront's 5%
     // P2P discount taken off instead (see src/lib/order-profit.ts).
-    const { netProfitCents } = computeProductProfit({
+    let { netProfitCents } = computeProductProfit({
       grossCents: grossCentsTotal,
       paymentMethod: input.paymentMethod,
       cogsCents: cogsCentsTotal,
       commissionCents,
     });
+
+    // EVLV Canada is served from the .com catalog. Calculate every promotion
+    // against the authoritative USD prices first, then persist and charge the
+    // matching CAD amount. The C$5 handling uplift is once per order, never a
+    // hidden multiplier on a discount or shipping charge.
+    if (canadianCheckout) {
+      for (const item of resolvedItems) {
+        if (item.unitPriceCents > 0) item.unitPriceCents = cadFromUsdCents(item.unitPriceCents);
+      }
+      grossCentsTotal = cadFromUsdCents(grossCentsTotal, true);
+      shippingCents = cadFromUsdCents(shippingCents);
+      discountCents = cadFromUsdCents(discountCents);
+      cogsCentsTotal = cadFromUsdCents(cogsCentsTotal);
+      commissionCents = cadFromUsdCents(commissionCents);
+      netProfitCents = cadFromUsdCents(netProfitCents, true);
+    }
 
     const externalOrderNumber = `STORE-${createId()}`;
 
@@ -673,6 +705,7 @@ export async function runCheckout(
         couponId,
         appliedCouponCodes,
         grossCents: grossCentsTotal,
+        currency,
         shippingCents,
         netProfitCents,
         paymentMethod: input.paymentMethod,
@@ -746,6 +779,7 @@ export async function runCheckout(
     items: resolvedItems,
     grossCents: grossCentsTotal,
     shippingCents,
+    currency: result.currency,
     paymentMethod: input.paymentMethod,
     paymentMemo: input.paymentMemo,
   }).catch((err) => console.error("Order confirmation email failed", err));
@@ -850,6 +884,7 @@ interface OrderEmailInput {
   items: { sku: string; name: string; quantity: number; unitPriceCents: number; imageUrl?: string }[];
   grossCents: number;
   shippingCents: number;
+  currency: StoreCurrency;
   paymentMethod?: string;
   paymentMemo?: string;
 }
@@ -859,7 +894,7 @@ async function sendOrderEmails(organizationId: string, input: OrderEmailInput): 
   const warrior = emailBrand?.slug === "warrior";
   const itemsHtml = input.items
     .map((i) => {
-      const total = `$${((i.unitPriceCents * i.quantity) / 100).toFixed(2)}`;
+      const total = `${input.currency === "CAD" ? "C$" : "$"}${((i.unitPriceCents * i.quantity) / 100).toFixed(2)}${input.currency === "CAD" ? " CAD" : ""}`;
       if (!warrior) return `<li>${escapeHtml(i.name)} x${i.quantity} — ${total}</li>`;
       const imageUrl = /^https:\/\//.test(i.imageUrl ?? "")
         ? i.imageUrl!
@@ -874,8 +909,10 @@ async function sendOrderEmails(organizationId: string, input: OrderEmailInput): 
   // stays product-only (see the doc comment on Order.shippingCents) --
   // this is purely a display sum for emails/push, never written back.
   const totalCents = input.grossCents + input.shippingCents;
-  const totalFormatted = `$${(totalCents / 100).toFixed(2)}`;
-  const shippingFormatted = input.shippingCents > 0 ? `$${(input.shippingCents / 100).toFixed(2)}` : "Free";
+  const currencyPrefix = input.currency === "CAD" ? "C$" : "$";
+  const currencySuffix = input.currency === "CAD" ? " CAD" : "";
+  const totalFormatted = `${currencyPrefix}${(totalCents / 100).toFixed(2)}${currencySuffix}`;
+  const shippingFormatted = input.shippingCents > 0 ? `${currencyPrefix}${(input.shippingCents / 100).toFixed(2)}${currencySuffix}` : "Free";
   const vars = {
     customerName: input.customerName,
     customerEmail: input.customerEmail,

@@ -26,6 +26,7 @@ const bodySchema = z.object({
   discountCodes: z.array(z.string()).optional(),
   paymentMethod: z.string().optional(),
   paymentMemo: z.string().optional(),
+  storeCurrency: z.literal("CAD").optional(),
   shippingCents: z.number().int().min(0).optional(),
   customerNote: z.string().optional(),
   // Santa's gift drop claim from POST /api/store/santa-gift (santa-gift.ts).
@@ -103,6 +104,7 @@ export async function POST(req: NextRequest) {
       ],
       paymentMethod: parsed.data.paymentMethod,
       paymentMemo: parsed.data.paymentMemo,
+      storeCurrency: parsed.data.storeCurrency,
       shippingCents: parsed.data.shippingCents,
       customerNote: parsed.data.customerNote,
       santaGiftToken: parsed.data.santaGiftToken,
