@@ -157,6 +157,17 @@ export default async function SettingsPage() {
                 />
               </div>
               <div>
+                <label className="block text-xs font-medium text-foreground-600 mb-1">Verified sending email</label>
+                <input
+                  name="emailFrom"
+                  type="email"
+                  defaultValue={brand.emailFrom ?? ""}
+                  placeholder="orders@example.com"
+                  className="w-full text-sm border border-background-300 rounded px-2.5 py-1.5 bg-background-50"
+                />
+                <p className="mt-1 text-[11px] text-foreground-500">Must be authorized in the email delivery provider before it can send.</p>
+              </div>
+              <div>
                 <label className="block text-xs font-medium text-foreground-600 mb-1">Email accent color</label>
                 <input
                   name="emailAccentColor"
