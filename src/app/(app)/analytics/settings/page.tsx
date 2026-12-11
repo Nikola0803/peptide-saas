@@ -4,7 +4,7 @@ import { getBaseUrl } from "@/lib/base-url";
 import { loadAnalyticsScope } from "../scope";
 import { AnalyticsTabs } from "../tabs";
 import { saveAnalyticsSettings, sendReportNow } from "../actions";
-import { gscConfigured } from "@/lib/analytics/search-console";
+import { gscAuthMethod, gscConfigured } from "@/lib/analytics/search-console";
 
 export const dynamic = "force-dynamic";
 
@@ -71,8 +71,8 @@ export default async function AnalyticsSettingsPage({ searchParams }: { searchPa
                   <input name="gscProperty" defaultValue={s?.gscProperty ?? ""} placeholder={`sc-domain:${(b.domain ?? "example.com").replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "")}`} className={area} />
                   <span className="block text-foreground-500">
                     {gscConfigured()
-                      ? "Shows search keywords under Analytics → Search. Add the service account's email as a user on this property in Search Console."
-                      : "Needs GSC_SERVICE_ACCOUNT_JSON in the CRM's environment first (a Google service account key). See Analytics → Search for the steps."}
+                      ? `Shows search keywords under Analytics → Search. Connected through ${gscAuthMethod() === "oauth" ? "the verified Google account" : "a Google service account"}.`
+                      : "Needs a Google OAuth connection (recommended) or GSC_SERVICE_ACCOUNT_JSON in the CRM environment. See Analytics → Search for the steps."}
                   </span>
                 </label>
                 <div className="md:col-span-2 flex items-center justify-between gap-3">
