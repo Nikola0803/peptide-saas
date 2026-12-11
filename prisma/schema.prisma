@@ -71,6 +71,8 @@ model Organization {
   trackingEvents          TrackingEvent[]
   shipstationConfig       ShipStationConfig?
   invoices                Invoice[]
+  storeCreditEntries      StoreCreditEntry[]
+  giftCards               GiftCard[]
   conversations           Conversation[]
   whatsappConfig          WhatsAppConfig?
   emailTemplates          EmailTemplate[]
@@ -251,6 +253,7 @@ model Brand {
   products          StoreMapping[]
   contactLinks      ContactBrandLink[]
   orders            Order[]
+  giftCards         GiftCard[]
   customerReferrals CustomerReferral[]
   webhookEvents     WebhookEvent[]
   // Safe to expose client-side — identifies this brand for booking form submissions.
@@ -585,6 +588,9 @@ model Contact {
   referralReceived        CustomerReferral?        @relation("ReferralFriend")
   stockAlertSubscriptions StockAlertSubscription[]
   invoices                Invoice[]
+  storeCreditEntries      StoreCreditEntry[]
+  giftCardsPurchased      GiftCard[]            @relation("GiftCardPurchaser")
+  giftCardsReceived       GiftCard[]            @relation("GiftCardRecipient")
 
   @@unique([organizationId, email])
   @@index([organizationId, createdAt])
@@ -754,6 +760,8 @@ model Order {
   notes    OrderNote[]
   refunds  Refund[]
   invoices Invoice[]
+  storeCreditEntries StoreCreditEntry[]
+  giftCardsPurchased GiftCard[] @relation("GiftCardPurchaseOrder")
 
   // Phone orders made in the Cold Caller POS (/pos). posAgent is who owns
   // the order now (changes on a transfer), posCreatedBy who made it.
@@ -820,6 +828,68 @@ enum OrderStatus {
   PROCESSING
   ON_HOLD
   REFUNDED
+}
+
+// An immutable customer wallet ledger. Positive amounts add EVLV credit;
+// negative amounts consume it. Never edit a balance directly: corrections
+// are represented as a new entry so finance and support have an audit trail.
+enum StoreCreditKind {
+  CASHBACK
+  GIFT_CARD
+  REDEMPTION
+  REVERSAL
+  MANUAL
+}
+
+model StoreCreditEntry {
+  id             String          @id @default(cuid())
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId String
+  contact        Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId      String
+  order          Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  orderId        String?
+  amountCents    Int
+  currency       String          @default("USD")
+  kind           StoreCreditKind
+  // Makes payment-confirmation callbacks safe to retry without issuing the
+  // reward twice.
+  idempotencyKey String          @unique
+  note           String?
+  createdAt      DateTime        @default(now())
+
+  @@index([contactId, currency, createdAt])
+  @@index([orderId])
+  @@index([organizationId, createdAt])
+}
+
+// Digital value issued and redeemed entirely inside the EVLV account system.
+// The checkout integration comes after a paid-card capture path is selected;
+// until then no card is presented as purchasable to customers.
+model GiftCard {
+  id                   String    @id @default(cuid())
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId       String
+  brand                Brand     @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  brandId              String
+  code                 String    @unique
+  initialBalanceCents  Int
+  balanceCents         Int
+  currency             String    @default("USD")
+  purchaser            Contact?  @relation("GiftCardPurchaser", fields: [purchaserContactId], references: [id], onDelete: SetNull)
+  purchaserContactId   String?
+  recipient            Contact?  @relation("GiftCardRecipient", fields: [recipientContactId], references: [id], onDelete: SetNull)
+  recipientContactId   String?
+  recipientEmail       String?
+  purchaseOrder        Order?    @relation("GiftCardPurchaseOrder", fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  purchaseOrderId      String?
+  deliveredAt          DateTime?
+  redeemedAt           DateTime?
+  disabledAt           DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([brandId, createdAt])
+  @@index([recipientEmail])
 }
 
 // Discount coupons applied at storefront checkout (distinct from

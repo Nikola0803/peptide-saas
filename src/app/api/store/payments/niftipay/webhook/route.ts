@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { resolveHeaderOverride } from "@/lib/store-context";
+import { issueEvlvCashbackForPaidOrder, reverseEvlvCashbackForRefundedOrder } from "@/lib/store-credit";
 
 const legacyBodySchema = z.object({
   event_id: z.string().min(1),
@@ -92,6 +93,11 @@ export async function POST(req: NextRequest) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return NextResponse.json({ ok: true, duplicate: true });
     console.error("Niftipay CRM webhook failed", error);
     return NextResponse.json({ error: "Could not process payment event" }, { status: 500 });
+  }
+  if (topic === "payment.confirmed") {
+    await issueEvlvCashbackForPaidOrder(order.id).catch((error) => console.error("Store-credit issue failed", error));
+  } else if (topic === "payment.refunded") {
+    await reverseEvlvCashbackForRefundedOrder(order.id).catch((error) => console.error("Store-credit reversal failed", error));
   }
   return NextResponse.json({ ok: true });
 }

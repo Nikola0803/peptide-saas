@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { resolveHeaderOverride } from "@/lib/store-context";
+import { issueEvlvCashbackForPaidOrder } from "@/lib/store-credit";
 
 // AllScale checkout webhook payload.
 // https://developer.allscale.io/webhooks/checkout-webhook
@@ -92,6 +93,9 @@ export async function POST(req: NextRequest) {
     }
     console.error("AllScale CRM webhook failed", error);
     return NextResponse.json({ error: "Could not process payment event" }, { status: 500 });
+  }
+  if (event.status === CONFIRMED) {
+    await issueEvlvCashbackForPaidOrder(order.id).catch((error) => console.error("Store-credit issue failed", error));
   }
   return NextResponse.json({ ok: true });
 }
