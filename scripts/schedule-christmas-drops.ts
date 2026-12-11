@@ -69,6 +69,7 @@ async function main() {
 
   let ok = 0;
   const problems: string[] = [];
+  const ready: Array<{ day: PlanDay; mappingId: string; drop: number }> = [];
   console.log(`Brand ${brand.name} (${brandSlug}), floor = cost + ${minMargin}%\n`);
   console.log("date        product                       regular     drop  off      cost  margin  10-pack/vial");
   for (const d of days) {
@@ -97,13 +98,23 @@ async function main() {
       continue;
     }
     ok += 1;
-    if (apply) {
+    ready.push({ day: d, mappingId: m.id, drop });
+  }
+
+  // A partially written calendar is worse than no calendar. Validate every
+  // day first, then write only when the complete plan is safe to publish.
+  if (apply && problems.length > 0) {
+    throw new Error(`Refusing to apply an incomplete Christmas plan (${problems.length} problem(s)). Fix the plan and run the dry run again.`);
+  }
+
+  if (apply) {
+    for (const { day, mappingId, drop } of ready) {
       await prisma.$transaction([
         prisma.storeMapping.updateMany({
-          where: { brandId: brand.id, dealDate: d.date, NOT: { id: m.id } },
+          where: { brandId: brand.id, dealDate: day.date, NOT: { id: mappingId } },
           data: { dealDate: null, dealPriceCents: null },
         }),
-        prisma.storeMapping.update({ where: { id: m.id }, data: { dealDate: d.date, dealPriceCents: drop } }),
+        prisma.storeMapping.update({ where: { id: mappingId }, data: { dealDate: day.date, dealPriceCents: drop } }),
       ]);
     }
   }
