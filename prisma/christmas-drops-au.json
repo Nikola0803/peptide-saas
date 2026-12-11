@@ -1,16 +1,21 @@
 {
-  "_ended": "Dec 9 2026: AU drops ENDED with the Peptides Express price match (npm run db:prices:evlv-au -- --apply clears them). 25% off the new prices would sell KLOW, GLOW and SS-31 below cost. Do not re-apply this plan.",
-  "_note": "EVLV Australia Christmas drops, Dec 8-16 (Nikola, Dec 8: 9 days, a named compound every day, shown up front on the calendar). Dec 8-10 keep the drops already live/scheduled. Same rules as the US plan: one product per day, day = midnight to midnight US Eastern (4 PM AEDT), percentOff off the normal AU single-vial price. Drop vials are left out of Buy 2 Get 1 (au-stockup-offer.ts). Run: npm run db:drops:christmas -- --plan=au (dry run), then add --apply.",
+  "_note": "EVLV Australia Christmas drops, Dec 11-25. Discounts are capped by each product's current AU cost floor; the script refuses any unsafe price. Day = midnight US Eastern (4 PM AEDT). Drop vials are left out of Buy 2 Get 1. Run the dry run first, then add --apply.",
   "brand": "evlv-au",
   "days": [
-    { "date": "2026-12-08", "slug": "ipamorelin-5mg", "percentOff": 25 },
-    { "date": "2026-12-09", "slug": "mots-c-10mg", "percentOff": 25 },
-    { "date": "2026-12-10", "slug": "klow-80mg", "percentOff": 25 },
-    { "date": "2026-12-11", "slug": "bpc-157-10mg", "percentOff": 25 },
-    { "date": "2026-12-12", "slug": "evlv-2-10mg", "percentOff": 25 },
-    { "date": "2026-12-13", "slug": "kpv-10mg", "percentOff": 25 },
-    { "date": "2026-12-14", "slug": "wolverine-10mg", "percentOff": 25 },
-    { "date": "2026-12-15", "slug": "ss-31-10mg", "percentOff": 25 },
-    { "date": "2026-12-16", "slug": "glow-70mg", "percentOff": 25 }
+    { "date": "2026-12-11", "slug": "bpc-157-5mg", "percentOff": 15 },
+    { "date": "2026-12-12", "slug": "cjc-1295-no-dac-5mg", "percentOff": 25 },
+    { "date": "2026-12-13", "slug": "dsip-10mg", "percentOff": 20 },
+    { "date": "2026-12-14", "slug": "ghk-cu-50mg", "percentOff": 15 },
+    { "date": "2026-12-15", "slug": "glutathione-1500mg", "percentOff": 25 },
+    { "date": "2026-12-16", "slug": "igf-1-lr3-1mg", "percentOff": 30 },
+    { "date": "2026-12-17", "slug": "kpv-10mg", "percentOff": 15 },
+    { "date": "2026-12-18", "slug": "melanotan-ii-10mg", "percentOff": 25 },
+    { "date": "2026-12-19", "slug": "oxytocin-2mg", "percentOff": 30 },
+    { "date": "2026-12-20", "slug": "pt-141-10mg", "percentOff": 15 },
+    { "date": "2026-12-21", "slug": "evlv-3-10mg", "percentOff": 20 },
+    { "date": "2026-12-22", "slug": "evlv-1-5mg", "percentOff": 25 },
+    { "date": "2026-12-23", "slug": "sermorelin-10mg", "percentOff": 25 },
+    { "date": "2026-12-24", "slug": "tb-500-10mg", "percentOff": 25 },
+    { "date": "2026-12-25", "slug": "cjc-1295-dac-5mg", "percentOff": 30 }
   ]
 }
