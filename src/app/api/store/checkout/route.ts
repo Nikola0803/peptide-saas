@@ -9,6 +9,7 @@ const bodySchema = z.object({
   items: z.array(z.object({ slug: z.string().min(1), quantity: z.number().int().positive() })).min(1),
   customerEmail: z.string().email().optional(),
   customerName: z.string().optional(),
+  checkoutAttemptId: z.string().min(16).max(128).regex(/^[A-Za-z0-9_-]+$/).optional(),
   wholesaleCheckout: z.boolean().optional(),
   // Sent by evlv-site when the customer is signed in — not currently used
   // to resolve the contact (the token already does that), accepted so the
@@ -96,6 +97,7 @@ export async function POST(req: NextRequest) {
       items: parsed.data.items,
       customerEmail,
       customerName: parsed.data.customerName,
+      checkoutAttemptId: parsed.data.checkoutAttemptId,
       wholesaleCheckout: parsed.data.wholesaleCheckout,
       couponCode: parsed.data.couponCode,
       discountCodes: [
