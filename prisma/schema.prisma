@@ -655,6 +655,9 @@ model Order {
   contactId      String?
 
   externalOrderNumber String
+  // Storefront-generated key for safe retry after a browser, network, or
+  // reverse-proxy timeout. A present key can correspond to one order only.
+  checkoutAttemptId String? @unique
 
   // Short, human-sayable order number -- externalOrderNumber above is
   // either a WooCommerce/plugin order id or this app's own long
