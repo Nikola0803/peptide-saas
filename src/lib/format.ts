@@ -1,4 +1,6 @@
-export function money(cents: number, currency: "USD" | "AUD" = "USD"): string {
+import type { StoreCurrency } from "@/lib/store-currency";
+
+export function money(cents: number, currency: StoreCurrency = "USD"): string {
   return (cents / 100).toLocaleString("en-US", {
     style: "currency",
     currency,

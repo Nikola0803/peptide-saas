@@ -1,5 +1,6 @@
 import type { Expense } from "@prisma/client";
 import { EXPENSE_CATEGORIES, RECURRENCE_OPTIONS, dayString } from "@/lib/expenses";
+import type { StoreCurrency } from "@/lib/store-currency";
 
 const input = "w-full text-sm border border-background-300 rounded px-2.5 py-1.5 bg-background-50";
 const labelCls = "block text-xs font-medium text-foreground-600 mb-1";
@@ -18,7 +19,7 @@ export function ExpenseForm({
   brands: { id: string; name: string }[];
   defaults?: Expense | null;
   defaultBrandId: string | null;
-  defaultCurrency: "USD" | "AUD";
+  defaultCurrency: StoreCurrency;
   allowShared: boolean;
   returnTo: string;
   submitLabel: string;
@@ -53,6 +54,7 @@ export function ExpenseForm({
           <select name="currency" defaultValue={defaults?.currency ?? defaultCurrency} className="text-sm border border-background-300 rounded px-1.5 bg-background-50">
             <option value="USD">USD</option>
             <option value="AUD">AUD</option>
+            <option value="CAD">CAD</option>
           </select>
         </div>
       </div>
