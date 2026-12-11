@@ -28,6 +28,7 @@ const bodySchema = z.object({
   paymentMethod: z.string().optional(),
   paymentMemo: z.string().optional(),
   storeCurrency: z.literal("CAD").optional(),
+  applyStoreCredit: z.boolean().optional(),
   shippingCents: z.number().int().min(0).optional(),
   customerNote: z.string().optional(),
   // Santa's gift drop claim from POST /api/store/santa-gift (santa-gift.ts).
@@ -91,6 +92,9 @@ export async function POST(req: NextRequest) {
   if (!customerEmail) {
     return NextResponse.json({ error: "customerEmail is required for guest checkout" }, { status: 400 });
   }
+  if (parsed.data.applyStoreCredit && (!claims || claims.organizationId !== store.organizationId || claims.brandId !== store.brandId)) {
+    return NextResponse.json({ error: "Sign in to apply EVLV Credit." }, { status: 401 });
+  }
 
   try {
     const result = await runCheckout(store.organizationId, store.brandId, {
@@ -107,6 +111,8 @@ export async function POST(req: NextRequest) {
       paymentMethod: parsed.data.paymentMethod,
       paymentMemo: parsed.data.paymentMemo,
       storeCurrency: parsed.data.storeCurrency,
+      applyStoreCredit: parsed.data.applyStoreCredit,
+      storeCreditContactId: parsed.data.applyStoreCredit ? claims?.contactId : undefined,
       shippingCents: parsed.data.shippingCents,
       customerNote: parsed.data.customerNote,
       santaGiftToken: parsed.data.santaGiftToken,

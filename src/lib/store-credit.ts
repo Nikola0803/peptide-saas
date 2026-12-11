@@ -19,7 +19,10 @@ export async function issueEvlvCashbackForPaidOrder(orderId: string) {
     if (!isEvlvUs || order.currency !== "USD" || !order.contactId) {
       return { issued: false as const, reason: "ineligible" as const };
     }
-    if (order.grossCents < EVLV_CASHBACK_THRESHOLD_CENTS) {
+    // Existing wallet value cannot itself mint another reward. Qualification
+    // is the amount the shopper actually funded on this order.
+    const paidAfterCreditCents = Math.max(0, order.grossCents + order.shippingCents - order.storeCreditCents);
+    if (paidAfterCreditCents < EVLV_CASHBACK_THRESHOLD_CENTS) {
       return { issued: false as const, reason: "below-threshold" as const };
     }
 
@@ -72,6 +75,32 @@ export async function reverseEvlvCashbackForRefundedOrder(orderId: string) {
       },
     });
     return { reversed: true as const, amountCents: original.amountCents };
+  });
+}
+
+// An account-credit redemption is reserved when checkout creates an order.
+// If that unpaid order is explicitly cancelled, restore the value with a new
+// ledger entry. Never mutate or delete the original debit.
+export async function restoreStoreCreditForCancelledOrder(orderId: string) {
+  return prisma.$transaction(async (tx) => {
+    const original = await tx.storeCreditEntry.findUnique({ where: { idempotencyKey: `evlv-credit-redemption:${orderId}` } });
+    if (!original) return { restored: false as const, reason: "not-used" as const };
+    const idempotencyKey = `evlv-credit-redemption-reversal:${orderId}`;
+    const existing = await tx.storeCreditEntry.findUnique({ where: { idempotencyKey } });
+    if (existing) return { restored: false as const, reason: "already-restored" as const };
+    await tx.storeCreditEntry.create({
+      data: {
+        organizationId: original.organizationId,
+        contactId: original.contactId,
+        orderId,
+        amountCents: -original.amountCents,
+        currency: original.currency,
+        kind: "REVERSAL",
+        idempotencyKey,
+        note: "EVLV Credit restored after an unpaid order was cancelled",
+      },
+    });
+    return { restored: true as const, amountCents: -original.amountCents };
   });
 }
 

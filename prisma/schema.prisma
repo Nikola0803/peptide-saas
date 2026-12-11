@@ -693,6 +693,10 @@ model Order {
   // Customer-facing totals (order emails, push notifications) add this
   // back on top of grossCents.
   shippingCents      Int      @default(0)
+  // Credit spent from the customer wallet. Keep this separate from product
+  // discounts so finance can reconcile the order against the immutable
+  // StoreCreditEntry ledger.
+  storeCreditCents   Int      @default(0)
   netProfitCents     Int?
   placedAt           DateTime
 

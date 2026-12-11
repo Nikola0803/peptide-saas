@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { releaseOrderStock } from "@/lib/stock-release-job";
 import { sendPaymentConfirmedEmail } from "@/lib/automation-job";
 import { qualifyReferral } from "@/lib/customer-referral";
-import { issueEvlvCashbackForPaidOrder, reverseEvlvCashbackForRefundedOrder } from "@/lib/store-credit";
+import { issueEvlvCashbackForPaidOrder, restoreStoreCreditForCancelledOrder, reverseEvlvCashbackForRefundedOrder } from "@/lib/store-credit";
 
 async function assertOrderOwnership(orderId: string) {
   const { organization } = await requireOrg();
@@ -126,6 +126,8 @@ export async function cancelAndReleaseStock(orderId: string) {
   await prisma.order.update({ where: { id: orderId }, data: { status: "REFUNDED" } });
   if (wasPaid) {
     await reverseEvlvCashbackForRefundedOrder(orderId).catch((err) => console.error("Store-credit reversal failed", err));
+  } else {
+    await restoreStoreCreditForCancelledOrder(orderId).catch((err) => console.error("Store-credit restore failed", err));
   }
   if (!released) {
     await prisma.orderNote.create({ data: { orderId, body: "Order cancelled by staff (stock had already been released)." } });

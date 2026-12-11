@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { computeProductProfit } from "./order-profit";
 import { brandAllowsSitewideEvents, brandCurrency, CAD_PER_USD, type StoreCurrency } from "./store-currency";
 import { auBlackFridaySaleApplies, auBlackFridayUnitPriceCents, AU_BF_SALE_PROMOTION_CODE } from "./au-black-friday-sale";
@@ -102,6 +103,11 @@ export interface CheckoutInput {
   // Canada uses the US .com brand but a CAD/card checkout. The storefront
   // may request this only together with a Canadian shipping address.
   storeCurrency?: "CAD";
+  // Set only by the authenticated store route. Account credit is USD-only
+  // during the initial launch, and this contact id must match the resolved
+  // checkout contact before any ledger entry is created.
+  applyStoreCredit?: boolean;
+  storeCreditContactId?: string;
   // Accepted for storefront API compatibility, but intentionally ignored.
   // Shipping is calculated from the server-authoritative discounted total.
   shippingCents?: number;
@@ -161,6 +167,8 @@ export interface CheckoutResult {
   externalOrderNumber: string;
   grossCents: number;
   shippingCents: number;
+  storeCreditCents: number;
+  totalCents: number;
   currency: StoreCurrency;
   status: string;
 }
@@ -708,6 +716,20 @@ export async function runCheckout(
       }
     }
 
+    let storeCreditCents = 0;
+    if (input.applyStoreCredit && input.storeCreditContactId === contact.id && currency === "USD") {
+      // Lock the customer row for the rest of this transaction before we
+      // calculate a derived wallet balance. Without this, two tabs could
+      // both read the same available amount and overspend it concurrently.
+      await tx.$queryRaw(Prisma.sql`SELECT 1 FROM "Contact" WHERE "id" = ${contact.id} FOR UPDATE`);
+      const wallet = await tx.storeCreditEntry.aggregate({
+        where: { contactId: contact.id, currency: "USD" },
+        _sum: { amountCents: true },
+      });
+      const available = Math.max(0, wallet._sum.amountCents ?? 0);
+      storeCreditCents = Math.min(available, grossCentsTotal + shippingCents);
+    }
+
     const order = await tx.order.create({
       data: {
         organizationId,
@@ -722,6 +744,7 @@ export async function runCheckout(
         grossCents: grossCentsTotal,
         currency,
         shippingCents,
+        storeCreditCents,
         netProfitCents,
         paymentMethod: input.paymentMethod,
         paymentMemo: input.paymentMemo,
@@ -754,6 +777,21 @@ export async function runCheckout(
       await tx.customerReferral.update({ where: { id: eligibleReferral.id }, data: { referredOrderId: order.id } });
     }
 
+    if (storeCreditCents > 0) {
+      await tx.storeCreditEntry.create({
+        data: {
+          organizationId,
+          contactId: contact.id,
+          orderId: order.id,
+          amountCents: -storeCreditCents,
+          currency: "USD",
+          kind: "REDEMPTION",
+          idempotencyKey: `evlv-credit-redemption:${order.id}`,
+          note: `EVLV Credit applied to order ${externalOrderNumber}`,
+        },
+      });
+    }
+
     // Record the referral for event orders too. commissionCents above is
     // calculated after the event discount, so partners earn only on the
     // product total the customer actually paid.
@@ -771,7 +809,9 @@ export async function runCheckout(
         externalOrderNumber,
         grossCents: grossCentsTotal,
         shippingCents,
-        total: ((grossCentsTotal + shippingCents) / 100).toFixed(2),
+        storeCreditCents,
+        totalCents: grossCentsTotal + shippingCents - storeCreditCents,
+        total: ((grossCentsTotal + shippingCents - storeCreditCents) / 100).toFixed(2),
         currency,
         status: order.status,
       },
@@ -794,6 +834,7 @@ export async function runCheckout(
     items: resolvedItems,
     grossCents: grossCentsTotal,
     shippingCents,
+    storeCreditCents: result.storeCreditCents,
     currency: result.currency,
     paymentMethod: input.paymentMethod,
     paymentMemo: input.paymentMemo,
@@ -812,7 +853,7 @@ export async function runCheckout(
     currency: result.currency,
     // Omnisend v3 money fields are integer cents. Sending decimal dollars
     // produces a 422 and prevents order/revenue automations from updating.
-    orderSum: grossCentsTotal + shippingCents,
+    orderSum: grossCentsTotal + shippingCents - result.storeCreditCents,
     subTotalSum: grossCentsTotal,
     shippingSum: shippingCents,
     paymentMethod: input.paymentMethod,
@@ -839,7 +880,7 @@ export async function runCheckout(
     email: contactEmail,
     properties: {
       orderNumber: result.number,
-      orderTotal: `$${((grossCentsTotal + shippingCents) / 100).toFixed(2)}`,
+      orderTotal: `$${((grossCentsTotal + shippingCents - result.storeCreditCents) / 100).toFixed(2)}`,
       shippingTotal: shippingCents > 0 ? `$${(shippingCents / 100).toFixed(2)}` : "Free",
       paymentMethod: input.paymentMethod ?? "",
       paymentMemo: input.paymentMemo ?? "",
@@ -899,6 +940,7 @@ interface OrderEmailInput {
   items: { sku: string; name: string; quantity: number; unitPriceCents: number; imageUrl?: string }[];
   grossCents: number;
   shippingCents: number;
+  storeCreditCents?: number;
   currency: StoreCurrency;
   paymentMethod?: string;
   paymentMemo?: string;
@@ -923,7 +965,7 @@ async function sendOrderEmails(organizationId: string, input: OrderEmailInput): 
   // Customer-facing total = product revenue + shipping. grossCents itself
   // stays product-only (see the doc comment on Order.shippingCents) --
   // this is purely a display sum for emails/push, never written back.
-  const totalCents = input.grossCents + input.shippingCents;
+  const totalCents = Math.max(0, input.grossCents + input.shippingCents - (input.storeCreditCents ?? 0));
   const currencyPrefix = input.currency === "CAD" ? "C$" : "$";
   const currencySuffix = input.currency === "CAD" ? " CAD" : "";
   const totalFormatted = `${currencyPrefix}${(totalCents / 100).toFixed(2)}${currencySuffix}`;

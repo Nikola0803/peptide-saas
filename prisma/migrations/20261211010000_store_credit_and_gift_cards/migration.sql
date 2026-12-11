@@ -2,6 +2,8 @@
 -- entries rather than mutating a balance column.
 CREATE TYPE "StoreCreditKind" AS ENUM ('CASHBACK', 'GIFT_CARD', 'REDEMPTION', 'REVERSAL', 'MANUAL');
 
+ALTER TABLE "Order" ADD COLUMN "storeCreditCents" INTEGER NOT NULL DEFAULT 0;
+
 CREATE TABLE "StoreCreditEntry" (
   "id" TEXT NOT NULL,
   "organizationId" TEXT NOT NULL,
