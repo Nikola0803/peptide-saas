@@ -428,7 +428,7 @@ export async function runCheckout(
       const reward = await tx.storeMapping.findFirst({ where: { brandId, slug: input.freeRewardSlug, active: true }, include: { product: true } });
       if (!reward || reward.storePriceCents == null) throw new CheckoutError("That reward vial is unavailable.", "FREE_VIAL_REWARD_INVALID");
       cogsCentsTotal += reward.cogsCents ?? reward.product.cogsCents;
-      resolvedItems.push({ productId: reward.product.id, slug: reward.slug, sku: reward.product.sku, name: `${reward.product.chemicalName} (free $500 reward)`, quantity: 1, unitPriceCents: 0, imageUrl: reward.product.imageUrl ?? undefined });
+      resolvedItems.push({ productId: reward.product.id, slug: input.freeRewardSlug, sku: reward.product.sku, name: `${reward.product.chemicalName} (free $500 reward)`, quantity: 1, unitPriceCents: 0, imageUrl: reward.product.imageUrl ?? undefined });
     }
 
     if (santaGift) {
