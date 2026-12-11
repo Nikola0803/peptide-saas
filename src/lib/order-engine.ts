@@ -86,6 +86,7 @@ export interface CheckoutInput {
   // was built from the approved wholesale catalogue.
   wholesaleCheckout?: boolean;
   customerName?: string;
+  freeRewardSlug?: string;
   couponCode?: string;
   // Real price-discount coupon code(s) -- separate from couponCode above,
   // which is an Affiliate attribution code and never changes price (see
@@ -141,7 +142,8 @@ export class CheckoutError extends Error {
       | "WHOLESALE_CASE_QUANTITY"
       | "WHOLESALE_PRICE_UNAVAILABLE"
       | "SANTA_GIFT_EXPIRED"
-      | "SANTA_GIFT_MIN_SPEND",
+      | "SANTA_GIFT_MIN_SPEND"
+      | "FREE_VIAL_REWARD_INVALID",
     public readonly detail?: unknown
   ) {
     super(message);
@@ -414,6 +416,19 @@ export async function runCheckout(
         regularUnitPriceCents: mapping.storePriceCents,
         cogsCents: unitCogsCents,
       });
+    }
+
+    // One selected reward vial is valid only when the paid product subtotal
+    // reached $500. The storefront selector is convenience UI; this remains
+    // the authoritative guard for every checkout channel.
+    if (input.freeRewardSlug) {
+      if (grossCentsTotal < 50_000) throw new CheckoutError("A free vial unlocks on orders of $500 or more.", "FREE_VIAL_REWARD_INVALID");
+      const eligible = new Set(["bpc-157-10mg", "ghk-cu-50mg", "mots-c-10mg", "nad-500mg", "cjc-ipa-blend-10mg"]);
+      if (!eligible.has(input.freeRewardSlug)) throw new CheckoutError("That vial is not eligible for the $500 reward.", "FREE_VIAL_REWARD_INVALID");
+      const reward = await tx.storeMapping.findFirst({ where: { brandId, slug: input.freeRewardSlug, active: true }, include: { product: true } });
+      if (!reward || reward.storePriceCents == null) throw new CheckoutError("That reward vial is unavailable.", "FREE_VIAL_REWARD_INVALID");
+      cogsCentsTotal += reward.cogsCents ?? reward.product.cogsCents;
+      resolvedItems.push({ productId: reward.product.id, slug: reward.slug, sku: reward.product.sku, name: `${reward.product.chemicalName} (free $500 reward)`, quantity: 1, unitPriceCents: 0, imageUrl: reward.product.imageUrl ?? undefined });
     }
 
     if (santaGift) {
