@@ -35,44 +35,40 @@ function sendLoginDetailsInBackground(organizationId: string, affiliateId: strin
 
 export async function createAffiliate(formData: FormData) {
   const { organization } = await requireOrg();
+  let affiliateId = "";
+  try {
+    const name = String(formData.get("name") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const couponCode = normalizeAffiliateCode(String(formData.get("couponCode") ?? ""));
+    const ratePercent = Number(formData.get("ratePercent") ?? 0);
 
-  const name = String(formData.get("name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const couponCode = normalizeAffiliateCode(String(formData.get("couponCode") ?? ""));
-  const ratePercent = Number(formData.get("ratePercent") ?? 0);
+    if (!name || !AFFILIATE_CODE_RE.test(couponCode)) throw new Error("Name and a valid 4-24 character code are required");
+    if (!EMAIL_RE.test(email)) throw new Error("A valid email is required so the affiliate can log in");
+    if (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 40) throw new Error("Rate must be between 0% and 40%");
+    const collision = await prisma.coupon.findFirst({ where: { organizationId: organization.id, code: couponCode } });
+    if (collision) throw new Error("That code is already used by a store coupon");
+    const codeCollision = await prisma.affiliate.findFirst({ where: { organizationId: organization.id, couponCode }, select: { id: true } });
+    if (codeCollision) throw new Error("That code is already used by another affiliate");
+    const slug = slugify(name);
+    const nameCollision = await prisma.affiliate.findFirst({ where: { organizationId: organization.id, slug }, select: { id: true } });
+    if (nameCollision) throw new Error("An affiliate with that name already exists");
+    await assertAffiliateEmailFree(organization.id, email);
 
-  if (!name || !AFFILIATE_CODE_RE.test(couponCode)) throw new Error("Name and a valid 4-24 character code are required");
-  if (!EMAIL_RE.test(email)) throw new Error("A valid email is required so the affiliate can log in");
-  if (!Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 40) throw new Error("Rate must be between 0% and 40%");
-  const collision = await prisma.coupon.findFirst({ where: { organizationId: organization.id, code: couponCode } });
-  if (collision) throw new Error("That code is already used by a store coupon");
-  const codeCollision = await prisma.affiliate.findFirst({ where: { organizationId: organization.id, couponCode }, select: { id: true } });
-  if (codeCollision) throw new Error("That code is already used by another affiliate");
-  await assertAffiliateEmailFree(organization.id, email);
+    const activeBrand = await getActiveBrand(organization.id);
+    const affiliate = await prisma.affiliate.create({
+      data: { organizationId: organization.id, sourceBrandId: activeBrand?.id, name, slug, couponCode, ratePercent, status: "APPROVED" },
+    });
 
-  const activeBrand = await getActiveBrand(organization.id);
-  const affiliate = await prisma.affiliate.create({
-    data: {
-      organizationId: organization.id,
-      sourceBrandId: activeBrand?.id,
-      name,
-      slug: slugify(name),
-      couponCode,
-      ratePercent,
-      // Admin-created directly, so no self-serve review needed -- unlike
-      // an applicant from /affiliates on the storefront (see
-      // /api/store/affiliate/register), who starts PENDING.
-      status: "APPROVED",
-    },
-  });
-
-  // Give them a storefront login (the partner dashboard authenticates
-  // with the customer account) and email the login details.
-  await linkAffiliateLogin({ organizationId: organization.id, affiliateId: affiliate.id, email, name, brandId: activeBrand?.id });
-  sendLoginDetailsInBackground(organization.id, affiliate.id);
+    await linkAffiliateLogin({ organizationId: organization.id, affiliateId: affiliate.id, email, name, brandId: activeBrand?.id });
+    sendLoginDetailsInBackground(organization.id, affiliate.id);
+    affiliateId = affiliate.id;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not create the affiliate";
+    redirect(`/affiliates/new?error=${encodeURIComponent(message)}`);
+  }
 
   revalidatePath("/affiliates");
-  redirect(`/affiliates/${affiliate.id}?loginSent=1`);
+  redirect(`/affiliates/${affiliateId}?loginSent=1`);
 }
 
 // "Send login details" on the affiliate page: for affiliates added before

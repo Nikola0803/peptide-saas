@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHeader, Card } from "@/components/ui";
 import { createAffiliate } from "../actions";
 
-export default function NewAffiliatePage() {
+export default function NewAffiliatePage({ searchParams }: { searchParams?: { error?: string } }) {
   return (
     <div>
       <PageHeader
@@ -14,6 +14,7 @@ export default function NewAffiliatePage() {
           </Link>
         }
       />
+      {searchParams?.error && <p role="alert" className="mb-4 max-w-lg rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{searchParams.error}</p>}
       <Card className="p-4 max-w-lg">
         <form action={createAffiliate} className="space-y-3">
           <div>
