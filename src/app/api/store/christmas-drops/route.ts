@@ -22,12 +22,12 @@ export const dynamic = "force-dynamic";
 // Returns { live: false } outside the window or when CHRISTMAS_DROPS=0.
 
 const CALENDAR_START = "2026-12-02";
-const CALENDAR_END = "2026-12-10"; // Nikola Dec 2: drops start today, run to Dec 10
+const CALENDAR_END = "2026-12-25";
 // EVLV Australia (Nikola Dec 8): a 9-day calendar Dec 8-16 that names every
 // day's compound up front (no "Surprise" days). Prices still only apply on
 // their own day, because each drop is that day's Deal of the Day.
 const AU_CALENDAR_START = "2026-12-08";
-const AU_CALENDAR_END = "2026-12-16";
+const AU_CALENDAR_END = "2026-12-25";
 
 type DayState = "past" | "today" | "upcoming";
 
