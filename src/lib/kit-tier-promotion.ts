@@ -18,14 +18,11 @@
 
 export const KIT_TIER_PROMOTION_ID = "BF_KIT_TIERS_2026";
 export const KIT_TIER_PROMOTION_CODE = "BFKITS";
-export const KIT_TIER_PROMOTION_LABEL = "Black Friday kit pricing";
+export const KIT_TIER_PROMOTION_LABEL = "Volume kit pricing";
 export const KIT_TIER_STARTS_AT = new Date("2026-11-25T00:00:00.000Z");
-// Same cutoff as the BOGO event (halloween-bogo-promotion.ts), extended with it
-// on Dec 1 when the US site went back to its Black Friday setup:
-// Thu Dec 10, 11:59:59 PM PT. Kill switch: KIT_TIERS_DISABLED=1.
-// Dec 1 2026 (Nikola): US normal pricing, kit tiers end with BOGO
-// (was Thu Dec 10). Must match evlv-site US_NORMAL_PRICING_FROM.
-export const KIT_TIER_ENDS_AT = new Date("2026-12-01T20:00:00.000Z");
+// Christmas volume-pricing event: active through Dec 25, 11:59:59 PM PT.
+// Kill switch: KIT_TIERS_DISABLED=1. Must match evlv-site's kit-sale.ts.
+export const KIT_TIER_ENDS_AT = new Date("2026-12-26T07:59:59.000Z");
 export const KIT_SIZE = 10;
 
 export const KIT_TIERS = [
