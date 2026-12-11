@@ -6,6 +6,7 @@ import { createSign } from "crypto";
 // the Search Console property. Read-only scope. Results cached for an hour.
 
 type ServiceAccount = { client_email: string; private_key: string; token_uri?: string };
+type OAuthConnection = { clientId: string; clientSecret: string; refreshToken: string };
 
 function serviceAccount(): ServiceAccount | null {
   const raw = process.env.GSC_SERVICE_ACCOUNT_JSON?.trim();
@@ -19,12 +20,29 @@ function serviceAccount(): ServiceAccount | null {
   }
 }
 
+/**
+ * Fallback for when Google Search Console rejects newly-created service
+ * accounts as users. This is a normal OAuth refresh-token connection made by
+ * a verified Search Console owner, with the same read-only scope as the
+ * service-account route.
+ */
+function oauthConnection(): OAuthConnection | null {
+  const clientId = process.env.GSC_OAUTH_CLIENT_ID?.trim();
+  const clientSecret = process.env.GSC_OAUTH_CLIENT_SECRET?.trim();
+  const refreshToken = process.env.GSC_OAUTH_REFRESH_TOKEN?.trim();
+  return clientId && clientSecret && refreshToken ? { clientId, clientSecret, refreshToken } : null;
+}
+
 export function gscConfigured(): boolean {
-  return serviceAccount() !== null;
+  return oauthConnection() !== null || serviceAccount() !== null;
 }
 
 export function gscAccountEmail(): string | null {
-  return serviceAccount()?.client_email ?? null;
+  return serviceAccount()?.client_email ?? (oauthConnection() ? "the connected Google account" : null);
+}
+
+export function gscAuthMethod(): "oauth" | "service-account" | null {
+  return oauthConnection() ? "oauth" : serviceAccount() ? "service-account" : null;
 }
 
 const b64url = (v: string | Buffer) => Buffer.from(v).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -50,8 +68,26 @@ let token: { value: string; exp: number } | null = null;
 
 async function accessToken(): Promise<string> {
   if (token && Date.now() < token.exp) return token.value;
+  const oauth = oauthConnection();
+  if (oauth) {
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: oauth.clientId,
+        client_secret: oauth.clientSecret,
+        refresh_token: oauth.refreshToken,
+        grant_type: "refresh_token",
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = (await res.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error_description?: string };
+    if (!res.ok || !data.access_token) throw new Error(`Google OAuth sign-in failed: ${data.error_description ?? res.status}`);
+    token = { value: data.access_token, exp: Date.now() + ((data.expires_in ?? 3600) - 120) * 1000 };
+    return token.value;
+  }
   const sa = serviceAccount();
-  if (!sa) throw new Error("GSC_SERVICE_ACCOUNT_JSON is not set or not valid JSON");
+  if (!sa) throw new Error("Google Search Console credentials are not configured");
   const res = await fetch(sa.token_uri ?? "https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -98,7 +134,8 @@ export async function gscQuery(
   const data = (await res.json().catch(() => ({}))) as { rows?: GscRow[]; error?: { message?: string } };
   if (!res.ok) {
     const msg = data.error?.message ?? `HTTP ${res.status}`;
-    throw new Error(res.status === 403 ? `No access to ${property}: add ${gscAccountEmail()} as a user in Search Console (${msg})` : msg);
+    const configuredVia = gscAuthMethod() === "oauth" ? "the connected Google account" : gscAccountEmail();
+    throw new Error(res.status === 403 ? `No access to ${property} for ${configuredVia} (${msg})` : msg);
   }
   const rows = data.rows ?? [];
   if (cache.size > 200) cache.clear();
