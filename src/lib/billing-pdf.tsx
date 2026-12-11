@@ -1,5 +1,6 @@
 import { Document, Page, Text, View, StyleSheet, renderToBuffer } from "@react-pdf/renderer";
 import { money, shortDate } from "@/lib/format";
+import type { StoreCurrency } from "@/lib/store-currency";
 
 // EVLV palette (same as the transactional email layout in email.ts).
 const INK = "#0e1113";
@@ -66,7 +67,7 @@ export type BillingDocProps = {
   totalCents: number;
   notes?: string | null;
   paymentInstructions?: string | null;
-  currency?: "USD" | "AUD";
+  currency?: StoreCurrency;
   status?: string;
   paidAt?: Date | null;
 };

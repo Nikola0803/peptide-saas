@@ -4,6 +4,7 @@ import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { CHANNELS } from "@/lib/analytics/classify";
 import { prisma } from "@/lib/prisma";
 import { money } from "@/lib/format";
+import type { StoreCurrency } from "@/lib/store-currency";
 import { customFunnel, exitPagesBeforeCart, funnel, revenueSummary, type FunnelStep } from "@/lib/analytics/reports";
 import { loadAnalyticsScope, type SP } from "../scope";
 import { AnalyticsTabs, FilterLink, pct } from "../tabs";
@@ -224,7 +225,7 @@ function CustomFunnelCard({
   name: string;
   id: string;
   steps: Awaited<ReturnType<typeof customFunnel>>;
-  currency: "USD" | "AUD";
+  currency: StoreCurrency;
 }) {
   const top = Math.max(1, steps[0]?.visitors ?? 0);
   return (
