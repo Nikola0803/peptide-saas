@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { money } from "@/lib/format";
 import { pathOf } from "@/lib/analytics/classify";
 import { revenueSummary, trafficBy } from "@/lib/analytics/reports";
-import { gscAccountEmail, gscConfigured, gscQuery, type GscRow } from "@/lib/analytics/search-console";
+import { gscAccountEmail, gscAuthMethod, gscConfigured, gscQuery, type GscRow } from "@/lib/analytics/search-console";
 import { loadAnalyticsScope, type SP as ScopeSP } from "../scope";
 import { AnalyticsTabs, BarCell } from "../tabs";
 import { SearchChart } from "./search-chart";
@@ -34,12 +34,12 @@ export default async function AnalyticsSearchPage({ searchParams }: { searchPara
         <Card className="p-5 max-w-2xl text-sm space-y-3">
           <h2 className="font-semibold">Connect Google Search Console</h2>
           <ol className="list-decimal pl-5 space-y-1.5 text-foreground-700 text-xs">
-            <li>In Google Cloud, create a project (or use one), enable the &quot;Google Search Console API&quot;, and create a service account. Make a JSON key for it.</li>
+            <li>In Google Cloud, enable the &quot;Google Search Console API&quot;.</li>
             <li>
-              On the CRM server, put the whole JSON key into <code>GSC_SERVICE_ACCOUNT_JSON</code> in the <code>.env</code> (raw JSON or base64), then redeploy. Never paste the key in chat or commit it.
+              Recommended: connect a verified Search Console owner using OAuth. Add <code>GSC_OAUTH_CLIENT_ID</code>, <code>GSC_OAUTH_CLIENT_SECRET</code>, and <code>GSC_OAUTH_REFRESH_TOKEN</code> to the CRM&apos;s environment. The OAuth consent must request only <code>https://www.googleapis.com/auth/webmasters.readonly</code>.
             </li>
-            <li>In Search Console, open each store&apos;s property → Settings → Users and permissions → Add user: the service account&apos;s email, permission &quot;Restricted&quot;.</li>
-            <li>In Analytics → Settings, enter each store&apos;s property, e.g. <code>sc-domain:evlvpeptides.com</code>.</li>
+            <li>Fallback: put a Google service-account key in <code>GSC_SERVICE_ACCOUNT_JSON</code> (raw JSON or base64) and give that account property access in Search Console.</li>
+            <li>In Analytics → Settings, enter each store&apos;s property, for example <code>sc-domain:evlvpeptides.com</code>.</li>
           </ol>
         </Card>
       </div>
@@ -61,7 +61,7 @@ export default async function AnalyticsSearchPage({ searchParams }: { searchPara
         <EmptyState
           icon="ri-google-line"
           title="No Search Console property set"
-          body={`Add this store's property (e.g. sc-domain:${scopedBrand.domain ?? "example.com"}) under Analytics → Settings, and add ${gscAccountEmail()} as a user on it in Search Console.`}
+          body={`Add this store's property (e.g. sc-domain:${scopedBrand.domain ?? "example.com"}) under Analytics → Settings. The CRM is connected via ${gscAuthMethod() === "oauth" ? "OAuth" : `service account ${gscAccountEmail()}`}.`}
         />
       </div>
     );
