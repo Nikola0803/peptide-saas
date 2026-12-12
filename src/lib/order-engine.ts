@@ -652,7 +652,13 @@ export async function runCheckout(
     grossCentsTotal = Math.max(0, grossCentsTotal - discountCents);
 
     if (eligibleAffiliate) {
-      const effectiveRate = Math.max(0, eligibleAffiliate.ratePercent - eligibleAffiliate.customerDiscountPercent);
+      // EVLV partner terms: a newly acquired researcher earns the referring
+      // partner 30% on their first eligible paid order, followed by 15% on
+      // eligible returning paid orders. `priorCustomerOrder` is resolved for
+      // this contact earlier in the authoritative checkout transaction, so a
+      // shopper cannot receive the first-order rate more than once.
+      const baseRate = priorCustomerOrder ? 15 : 30;
+      const effectiveRate = Math.max(0, baseRate - eligibleAffiliate.customerDiscountPercent);
       commissionCents = Math.round((grossCentsTotal * effectiveRate) / 100);
     }
 
